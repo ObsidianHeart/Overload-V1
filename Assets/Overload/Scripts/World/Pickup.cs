@@ -21,6 +21,10 @@ namespace Overload
         private bool _blinkState = true;
         private Renderer[] _renderers;
         private Light _light;
+        private LineRenderer _beam;
+        private LineRenderer _ring;
+        private Material _beamMaterial;
+        private Material _ringMaterial;
 
         public PickupType Type => _type;
 
@@ -42,19 +46,22 @@ namespace Overload
             {
                 case PickupType.Shield:
                 {
-                    // Hexagon badge: a thick glowing disc with a bright core and three reinforcing bars
-                    // that poke out on both faces so the badge reads from any spin angle.
-                    PrimitiveFactory.Cylinder(root, "Badge", Vector3.zero, 0.46f, 0.14f, mats.PickupShieldGlow,
-                        false, Quaternion.Euler(90f, 0f, 0f));
-                    PrimitiveFactory.Cylinder(root, "Badge Core", new Vector3(0f, 0f, 0.085f), 0.28f, 0.07f,
+                    // Friendly shield emblem: larger plus-shaped badge rotated 45° with four corner chevrons,
+                    // reading as a protective symbol rather than a threat marker.
+                    PrimitiveFactory.Box(root, "Shield Cross H", Vector3.zero, new Vector3(0.68f, 0.11f, 0.11f),
+                        mats.PickupShieldGlow, false).transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                    PrimitiveFactory.Box(root, "Shield Cross V", Vector3.zero, new Vector3(0.11f, 0.68f, 0.11f),
+                        mats.PickupShieldGlow, false).transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                    PrimitiveFactory.Cylinder(root, "Shield Core", Vector3.zero, 0.24f, 0.14f,
                         mats.PickupWhiteGlow, false, Quaternion.Euler(90f, 0f, 0f));
-                    PrimitiveFactory.Cylinder(root, "Badge Core Back", new Vector3(0f, 0f, -0.085f), 0.28f, 0.07f,
-                        mats.PickupWhiteGlow, false, Quaternion.Euler(90f, 0f, 0f));
-                    for (int i = 0; i < 3; i++)
+                    
+                    // Four corner chevrons pointing outward for a defensive shield look.
+                    for (int i = 0; i < 4; i++)
                     {
-                        float a = i * 60f;
-                        PrimitiveFactory.Box(root, "Badge Bar", Vector3.zero, new Vector3(0.56f, 0.07f, 0.21f),
-                            mats.PickupShieldGlow, false).transform.localRotation = Quaternion.Euler(0f, 0f, a);
+                        float angle = i * 90f + 45f;
+                        var chevron = PrimitiveFactory.Box(root, "Chevron", new Vector3(0.36f, 0f, 0f),
+                            new Vector3(0.18f, 0.09f, 0.09f), mats.PickupShieldGlow, false);
+                        chevron.transform.localRotation = Quaternion.Euler(0f, angle, 0f);
                     }
                     break;
                 }
@@ -68,14 +75,14 @@ namespace Overload
                         mats.DarkMetal);
                     PrimitiveFactory.Box(root, "Canister Band", new Vector3(0f, 0.04f, 0f),
                         new Vector3(0.44f, 0.09f, 0.44f), mats.PickupWhiteGlow);
-                    var ringHost = new GameObject("Canister Ring");
-                    ringHost.transform.SetParent(root, false);
-                    ringHost.transform.localRotation = Quaternion.Euler(12f, 0f, 8f);
-                    var ring = PrimitiveFactory.Line(ringHost, mats.Additive, 0.06f, true);
-                    ring.useWorldSpace = false;
-                    PrimitiveFactory.SetCircle(ring, Vector3.zero, 0.52f, 32);
-                    ring.startColor = GameColors.Alpha(GameColors.StunYellow, 0.9f);
-                    ring.endColor = GameColors.Alpha(GameColors.StunYellow, 0.9f);
+                    var canisterRingHost = new GameObject("Canister Ring");
+                    canisterRingHost.transform.SetParent(root, false);
+                    canisterRingHost.transform.localRotation = Quaternion.Euler(12f, 0f, 8f);
+                    var canisterRing = PrimitiveFactory.Line(canisterRingHost, mats.Additive, 0.06f, true);
+                    canisterRing.useWorldSpace = false;
+                    PrimitiveFactory.SetCircle(canisterRing, Vector3.zero, 0.52f, 32);
+                    canisterRing.startColor = GameColors.Alpha(GameColors.StunYellow, 0.9f);
+                    canisterRing.endColor = GameColors.Alpha(GameColors.StunYellow, 0.9f);
                     break;
                 }
                 case PickupType.Buffer:
@@ -103,17 +110,33 @@ namespace Overload
                 }
             }
 
-            // A thin vertical light pillar in the pickup colour marks the drop from across the arena.
+            // Create per-instance additive materials for beam and ring with lower HDR alpha.
+            _beamMaterial = new Material(mats.Additive);
+            _beamMaterial.name = "Pickup Beam " + _type;
+            _ringMaterial = new Material(mats.Additive);
+            _ringMaterial.name = "Pickup Ring " + _type;
+            
+            // Three thin equal-brightness beams instead of gradient column.
             var beamHost = new GameObject("Pickup Beam");
             beamHost.transform.SetParent(root, false);
-            var beam = PrimitiveFactory.Line(beamHost, mats.Additive, 0.075f);
-            beam.useWorldSpace = false;
-            beam.positionCount = 2;
-            beam.SetPosition(0, new Vector3(0f, -1.1f, 0f));
-            beam.SetPosition(1, new Vector3(0f, 1.15f, 0f));
-            Color beamColor = GameColors.Alpha(definition.color, 0.6f);
-            beam.startColor = new Color(beamColor.r, beamColor.g, beamColor.b, 0.15f);
-            beam.endColor = beamColor;
+            _beam = PrimitiveFactory.Line(beamHost, _beamMaterial, 0.035f);
+            _beam.useWorldSpace = false;
+            _beam.positionCount = 2;
+            _beam.SetPosition(0, new Vector3(0f, -1.1f, 0f));
+            _beam.SetPosition(1, new Vector3(0f, 1.15f, 0f));
+            Color beamColor = GameColors.Alpha(definition.color, 0.4f);
+            _beam.startColor = beamColor;
+            _beam.endColor = beamColor;
+
+            // Landing ring with same thin width and lower alpha.
+            var ringHost = new GameObject("Pickup Ring");
+            ringHost.transform.SetParent(root, false);
+            ringHost.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            _ring = PrimitiveFactory.Line(ringHost, _ringMaterial, 0.035f, true);
+            _ring.useWorldSpace = false;
+            PrimitiveFactory.SetCircle(_ring, new Vector3(0f, -1.05f, 0f), 0.65f, 32);
+            _ring.startColor = beamColor;
+            _ring.endColor = beamColor;
 
             var lightObject = new GameObject("Pickup Light");
             lightObject.transform.SetParent(root, false);
@@ -142,6 +165,16 @@ namespace Overload
         public void Deactivate()
         {
             _active = false;
+            if (_beamMaterial != null)
+            {
+                Object.Destroy(_beamMaterial);
+                _beamMaterial = null;
+            }
+            if (_ringMaterial != null)
+            {
+                Object.Destroy(_ringMaterial);
+                _ringMaterial = null;
+            }
             gameObject.SetActive(false);
         }
 
@@ -180,9 +213,41 @@ namespace Overload
 
             Vector3 delta = player.transform.position - transform.position;
             delta.y = 0f;
-            if (delta.sqrMagnitude <= _table.collectRadius * _table.collectRadius)
+            float distanceSq = delta.sqrMagnitude;
+            
+            if (distanceSq <= _table.collectRadius * _table.collectRadius)
             {
                 Collect(player);
+                return;
+            }
+
+            // Fade beam/ring/glow/light as player approaches ~4m (fully hidden near, visible beyond).
+            float distance = Mathf.Sqrt(distanceSq);
+            float fadeStart = 4f;
+            float fadeEnd = 1.5f;
+            float fadeFactor = Mathf.Clamp01((distance - fadeEnd) / (fadeStart - fadeEnd));
+            
+            if (_beam != null && visible)
+            {
+                Color beamColor = _definition != null 
+                    ? GameColors.Alpha(_definition.color, 0.4f * fadeFactor)
+                    : Color.clear;
+                _beam.startColor = beamColor;
+                _beam.endColor = beamColor;
+            }
+            
+            if (_ring != null && visible)
+            {
+                Color ringColor = _definition != null 
+                    ? GameColors.Alpha(_definition.color, 0.4f * fadeFactor)
+                    : Color.clear;
+                _ring.startColor = ringColor;
+                _ring.endColor = ringColor;
+            }
+            
+            if (_light != null)
+            {
+                _light.intensity = 1.05f * fadeFactor;
             }
         }
 
@@ -192,6 +257,10 @@ namespace Overload
             if (player.Effects != null)
             {
                 player.Effects.Grant(_type);
+            }
+            if (_ctx.UI != null)
+            {
+                _ctx.UI.NotifyPickupCollected(_type);
             }
             if (_ctx.Fx != null)
             {

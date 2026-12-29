@@ -206,8 +206,13 @@ namespace Overload
             _player.AutoPlay = true;
             _player.Health.InvulnerableOverride = true;
             Log("Run started");
-            yield return new WaitForSeconds(1.6f);
+            yield return new WaitForSecondsRealtime(0.4f);
+            Log("Intro tip check: enabled=" + _ui.TipsEnabled + " visible=" + _ui.TipVisible + " title='" +
+                _ui.TipTitle + "' bodyLen=" + _ui.TipBody.Length + " paused=" + _game.TipPaused +
+                " timeScale=" + Time.timeScale);
             yield return Shot("04_wave1");
+            _ui.DismissTips();
+            yield return new WaitForSeconds(1.6f);
 
             // ---- pickups + camera switch checks -----------------------------------------------
             Log(_ctx.Pickups.SimulateRolls(200, EnemyKind.SparkDrone));
@@ -321,6 +326,7 @@ namespace Overload
             yield return Shot("13_victory");
 
             _game.StartRun();
+            _ui.DismissTips();
             yield return new WaitForSeconds(1.4f);
             _game.PlayerDied();
             yield return new WaitForSeconds(0.8f);
@@ -372,6 +378,7 @@ namespace Overload
 
             yield return new WaitForSeconds(0.5f);
             _game.StartRun();
+            _ui.DismissTips();
             _player.AutoPlay = true;
             _player.Health.InvulnerableOverride = _soakInvulnerable;
             Time.timeScale = 2f;
@@ -385,6 +392,12 @@ namespace Overload
             {
                 yield return new WaitForSecondsRealtime(1f);
                 elapsed += 1f;
+                // Onboarding tips freeze gameplay for the player; the soak keeps the clock running.
+                _ui.DismissTips();
+                if (_game.State == GameState.Playing)
+                {
+                    Time.timeScale = 2f;
+                }
 
                 if (_game.State != GameState.Playing && _game.State != GameState.Paused)
                 {
@@ -424,6 +437,7 @@ namespace Overload
 
             yield return new WaitForSeconds(0.5f);
             _game.StartRun();
+            _ui.DismissTips();
             yield return new WaitForSeconds(0.6f);
             _ctx.Spawner.ResetAll();
             _ctx.Spawner.Stop();

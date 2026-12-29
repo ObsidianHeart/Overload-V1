@@ -62,7 +62,7 @@ namespace Overload
         public const float ChargeDrainDelay = 1f;
 
         public const float CameraPitch = 55f;
-        public const float CameraDistance = 14f;
+        public const float CameraDistance = 10.5f;
         public const float CameraFov = 60f;
 
         // First-person view.

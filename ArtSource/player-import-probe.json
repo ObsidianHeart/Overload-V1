@@ -1,0 +1,40 @@
+{
+  "importer": {"animationType": "Generic", "globalScale": 1, "useFileScale": true, "bakeAxisConversion": false, "importAnimation": true, "clipAnimations": 0},
+  "hierarchy": [
+    {"path": "Player", "type": "Transform", "components": [], "localPos": [0, 0, 0], "localRotEuler": [0, 0, 0], "localScale": [1, 1, 1], "worldPos": [0, 0, 0]},
+    {"path": "Player", "type": "Transform", "components": ["SkinnedMeshRenderer"], "localPos": [0, 0, 0], "localRotEuler": [270.0198, 0, 0], "localScale": [1, 1, 1], "worldPos": [0, 0, 0], "materials": ["PlayerShell", "MetalDark", "Cyan", "MetalMid"], "mesh": "Player", "tris": 3888, "boundsSize": [1.048, 0.69, 1.6], "boneCount": 16},
+    {"path": "PlayerRig", "type": "Transform", "components": [], "localPos": [0, 0, 0], "localRotEuler": [270.0198, 0, 0], "localScale": [1, 1, 1], "worldPos": [0, 0, 0]},
+    {"path": "PlayerRig/root", "type": "Transform", "components": [], "localPos": [0, 0, -0.03], "localRotEuler": [89.98022, 0, 0], "localScale": [1, 1, 1], "worldPos": [0, -0.03, 0]},
+    {"path": "PlayerRig/root/hips", "type": "Transform", "components": [], "localPos": [0, 0.56, 0], "localRotEuler": [0, 0, 0], "localScale": [1, 1, 1], "worldPos": [0, 0.53, 0]},
+    {"path": "PlayerRig/root/hips/spine", "type": "Transform", "components": [], "localPos": [0, 0.18, 0], "localRotEuler": [2, 22, 0], "localScale": [1, 1, 1], "worldPos": [0, 0.71, 0]},
+    {"path": "PlayerRig/root/hips/spine/head", "type": "Transform", "components": [], "localPos": [0, 0.5, 0], "localRotEuler": [359.2, 347.9, 0], "localScale": [1, 1, 1], "worldPos": [0.006537, 1.209695, 0.016179]},
+    {"path": "PlayerRig/root/hips/spine/ShieldSocket", "type": "Transform", "components": [], "localPos": [0, 0.21, 0], "localRotEuler": [270.0198, 0, 0], "localScale": [1, 1, 1], "worldPos": [0.002745, 0.919872, 0.006795]},
+    {"path": "PlayerRig/root/hips/spine/upper_arm.L", "type": "Transform", "components": [], "localPos": [-0.4, 0.4, 0], "localRotEuler": [343.4366, 184.3804, 200.5011], "localScale": [0.999994, 1, 1], "worldPos": [-0.365644, 1.109756, 0.162786]},
+    {"path": "PlayerRig/root/hips/spine/upper_arm.L/forearm.L", "type": "Transform", "components": [], "localPos": [0, 0.282843, 0], "localRotEuler": [338.2325, 11.4003, 351.2409], "localScale": [1, 1, 1], "worldPos": [-0.491249, 0.858339, 0.130962]},
+    {"path": "PlayerRig/root/hips/spine/upper_arm.L/forearm.L/hand.L", "type": "Transform", "components": [], "localPos": [0, 0.28, 0], "localRotEuler": [0, 0.000049, -0.000001], "localScale": [1, 1, 1], "worldPos": [-0.542372, 0.588104, 0.183493]},
+    {"path": "PlayerRig/root/hips/spine/upper_arm.R", "type": "Transform", "components": [], "localPos": [0.4, 0.4, 0], "localRotEuler": [71.1004, 206.3916, 147.3961], "localScale": [0.999999, 0.999996, 0.999999], "worldPos": [0.376103, 1.109756, -0.136899]},
+    {"path": "PlayerRig/root/hips/spine/upper_arm.R/forearm.R", "type": "Transform", "components": [], "localPos": [0, 0.282843, 0], "localRotEuler": [326.3875, 346.421, 9.777036], "localScale": [1, 1, 1], "worldPos": [0.644814, 1.027942, -0.103734]},
+    {"path": "PlayerRig/root/hips/spine/upper_arm.R/forearm.R/hand.R", "type": "Transform", "components": [], "localPos": [0, 0.28, 0], "localRotEuler": [45.99999, 349.9999, -0.000072], "localScale": [1, 1, 1], "worldPos": [0.901887, 1.108692, -0.027626]},
+    {"path": "PlayerRig/root/hips/spine/upper_arm.R/forearm.R/hand.R/WeaponSocket", "type": "Transform", "components": [], "localPos": [0, 0.04, 0], "localRotEuler": [89.98022, 0.0001, 0], "localScale": [1.000006, 1, 1], "worldPos": [0.934084, 1.089447, -0.013734]},
+    {"path": "PlayerRig/root/hips/spine/upper_arm.R/forearm.R/hand.R/Wrench_TP", "type": "Transform", "components": ["MeshRenderer"], "localPos": [0, 0.04, 0], "localRotEuler": [89.98022, 0.0001, 0], "localScale": [1.000006, 1, 1], "worldPos": [0.934084, 1.089447, -0.013734], "materials": ["MetalMid", "MetalDark", "Cyan"], "enabled": true},
+    {"path": "PlayerRig/root/hips/spine/upper_arm.R/forearm.R/hand.R/Wrench_TP/WrenchTip", "type": "Transform", "components": [], "localPos": [0, -0.796, 0], "localRotEuler": [0, 0, 0], "localScale": [1, 1, 1], "worldPos": [1.331316, 1.778415, 0.020085]},
+    {"path": "PlayerRig/root/hips/thigh.L", "type": "Transform", "components": [], "localPos": [-0.15, 0, 0], "localRotEuler": [10, 180, 180], "localScale": [1, 1, 1], "worldPos": [-0.15, 0.53, 0]},
+    {"path": "PlayerRig/root/hips/thigh.L/shin.L", "type": "Transform", "components": [], "localPos": [0, 0.24, 0], "localRotEuler": [12.00001, -0.000005, 0], "localScale": [1, 1, 1], "worldPos": [-0.15, 0.293646, 0.041676]},
+    {"path": "PlayerRig/root/hips/thigh.L/shin.L/foot.L", "type": "Transform", "components": [], "localPos": [0, 0.21, 0], "localRotEuler": [290.2249, 0, 0], "localScale": [1, 1, 1], "worldPos": [-0.15, 0.083774, 0.034347]},
+    {"path": "PlayerRig/root/hips/thigh.R", "type": "Transform", "components": [], "localPos": [0.15, 0, 0], "localRotEuler": [350, 180, 180], "localScale": [1, 1, 1], "worldPos": [0.15, 0.53, 0]},
+    {"path": "PlayerRig/root/hips/thigh.R/shin.R", "type": "Transform", "components": [], "localPos": [0, 0.24, 0], "localRotEuler": [8.000004, -0.000005, 0], "localScale": [1, 1, 1], "worldPos": [0.15, 0.293646, -0.041676]},
+    {"path": "PlayerRig/root/hips/thigh.R/shin.R/foot.R", "type": "Transform", "components": [], "localPos": [0, 0.21, 0], "localRotEuler": [290.2249, 0, 0], "localScale": [1, 1, 1], "worldPos": [0.15, 0.093924, -0.106569]}
+  ],
+  "rendererBounds": {"min": [-0.651589, -0.141924, -0.511337], "max": [1.463094, 1.905497, 0.378449]},
+  "clips": [
+    {"name": "PlayerRig|player_attack1", "length": 0.3, "frameRate": 30, "legacy": false, "loop": false, "events": 0, "floatCurves": 170},
+    {"name": "PlayerRig|player_dash", "length": 0.166667, "frameRate": 30, "legacy": false, "loop": false, "events": 0, "floatCurves": 170},
+    {"name": "PlayerRig|player_death", "length": 1.2, "frameRate": 30, "legacy": false, "loop": false, "events": 0, "floatCurves": 170},
+    {"name": "PlayerRig|player_hit", "length": 0.266667, "frameRate": 30, "legacy": false, "loop": false, "events": 0, "floatCurves": 170},
+    {"name": "PlayerRig|player_attack2", "length": 0.3, "frameRate": 30, "legacy": false, "loop": false, "events": 0, "floatCurves": 170},
+    {"name": "PlayerRig|player_attack3", "length": 0.3, "frameRate": 30, "legacy": false, "loop": false, "events": 0, "floatCurves": 170},
+    {"name": "PlayerRig|player_shockwave", "length": 0.6, "frameRate": 30, "legacy": false, "loop": false, "events": 0, "floatCurves": 170},
+    {"name": "PlayerRig|player_run", "length": 0.666667, "frameRate": 30, "legacy": false, "loop": false, "events": 0, "floatCurves": 170},
+    {"name": "PlayerRig|player_idle", "length": 2, "frameRate": 30, "legacy": false, "loop": false, "events": 0, "floatCurves": 170}
+  ]
+}

@@ -356,6 +356,10 @@ namespace Overload
             {
                 b.Label.color = Color.Lerp(UiTheme.TextSecondary, UiTheme.TextPrimary, h);
             }
+            if (b.Accent != null)
+            {
+                b.Accent.color = Color.Lerp(UiTheme.WithAlpha(UiTheme.Cyan, 0.55f), UiTheme.Cyan, h);
+            }
             if (b.Kind == UiButtonKind.Slider && b.Slider != null && b.Slider.Value != null)
             {
                 b.Slider.Value.color = Color.Lerp(UiTheme.TextSecondary, UiTheme.Cyan, h);

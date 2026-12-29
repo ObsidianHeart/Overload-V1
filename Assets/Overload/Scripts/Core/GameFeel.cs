@@ -93,7 +93,8 @@ namespace Overload
 
         public void HitPause(float duration)
         {
-            if (duration <= 0f)
+            // Never unfreeze a paused or tip-frozen game.
+            if (duration <= 0f || Time.timeScale <= 0f)
             {
                 return;
             }

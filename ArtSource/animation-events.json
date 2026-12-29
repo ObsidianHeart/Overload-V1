@@ -1,0 +1,81 @@
+{
+  "fps": 30,
+  "notes": "Animation events from ArtSource/art-spec.md. Blender clip names are model_clip (for example player_attack1); Unity Animator state names drop the model prefix except first-person clips, which keep the fp_ prefix. Clips not listed have no events.",
+  "characters": {
+    "player": {
+      "model": "Player",
+      "clips": {
+        "idle": {"frames": 60, "loop": true, "events": []},
+        "run": {"frames": 20, "loop": true, "events": [{"frame": 5, "name": "Footstep"}, {"frame": 15, "name": "Footstep"}]},
+        "attack1": {"frames": 9, "loop": false, "events": [{"frame": 2, "name": "Swing"}, {"frame": 4, "name": "HitStart"}, {"frame": 6, "name": "HitEnd"}]},
+        "attack2": {"frames": 9, "loop": false, "events": [{"frame": 2, "name": "Swing"}, {"frame": 4, "name": "HitStart"}, {"frame": 6, "name": "HitEnd"}]},
+        "attack3": {"frames": 9, "loop": false, "events": [{"frame": 3, "name": "Swing"}, {"frame": 5, "name": "HitStart"}, {"frame": 7, "name": "HitEnd"}]},
+        "dash": {"frames": 5, "loop": false, "events": [{"frame": 1, "name": "DashStart"}]},
+        "shockwave": {"frames": 18, "loop": false, "events": [{"frame": 10, "name": "ShockwaveRelease"}]},
+        "hit": {"frames": 8, "loop": false, "events": []},
+        "death": {"frames": 36, "loop": false, "events": [{"frame": 36, "name": "DeathEnd"}]}
+      }
+    },
+    "first_person": {
+      "model": "PlayerFP",
+      "clips": {
+        "fp_idle": {"frames": 90, "loop": true, "events": []},
+        "fp_run": {"frames": 20, "loop": true, "events": []},
+        "fp_draw": {"frames": 12, "loop": false, "events": []},
+        "fp_attack1": {"frames": 9, "loop": false, "events": [{"frame": 2, "name": "Swing"}, {"frame": 4, "name": "HitStart"}, {"frame": 6, "name": "HitEnd"}]},
+        "fp_attack2": {"frames": 9, "loop": false, "events": [{"frame": 2, "name": "Swing"}, {"frame": 4, "name": "HitStart"}, {"frame": 6, "name": "HitEnd"}]},
+        "fp_attack3": {"frames": 9, "loop": false, "events": [{"frame": 3, "name": "Swing"}, {"frame": 5, "name": "HitStart"}, {"frame": 7, "name": "HitEnd"}]},
+        "fp_dash": {"frames": 5, "loop": false, "events": [{"frame": 1, "name": "DashStart"}]},
+        "fp_shockwave": {"frames": 18, "loop": false, "events": [{"frame": 10, "name": "ShockwaveRelease"}]},
+        "fp_throw": {"frames": 10, "loop": false, "events": [{"frame": 5, "name": "GrenadeRelease"}]},
+        "fp_hit": {"frames": 6, "loop": false, "events": []}
+      }
+    },
+    "spark_drone": {
+      "model": "SparkDrone",
+      "clips": {
+        "hover": {"frames": 40, "loop": true, "events": []},
+        "windup": {"frames": 12, "loop": false, "events": []},
+        "lunge": {"frames": 9, "loop": false, "events": [{"frame": 3, "name": "HitStart"}, {"frame": 8, "name": "HitEnd"}]},
+        "recover": {"frames": 30, "loop": false, "events": []},
+        "death": {"frames": 20, "loop": false, "events": [{"frame": 20, "name": "DeathEnd"}]}
+      }
+    },
+    "turret": {
+      "model": "Turret",
+      "clips": {
+        "idle": {"frames": 60, "loop": true, "events": []},
+        "aim": {"frames": 30, "loop": false, "events": []},
+        "warn": {"frames": 18, "loop": false, "events": []},
+        "fire": {"frames": 8, "loop": false, "events": [{"frame": 2, "name": "Fire"}]},
+        "cooldown": {"frames": 60, "loop": false, "events": []},
+        "death": {"frames": 24, "loop": false, "events": [{"frame": 24, "name": "DeathEnd"}]}
+      }
+    },
+    "shield_bot": {
+      "model": "ShieldBot",
+      "clips": {
+        "idle": {"frames": 60, "loop": true, "events": []},
+        "walk": {"frames": 30, "loop": true, "events": [{"frame": 8, "name": "Footstep"}, {"frame": 23, "name": "Footstep"}]},
+        "block": {"frames": 10, "loop": false, "events": []},
+        "windup": {"frames": 18, "loop": false, "events": [{"frame": 18, "name": "ChargeStart"}]},
+        "charge": {"frames": 16, "loop": true, "events": [{"frame": 4, "name": "Footstep"}, {"frame": 12, "name": "Footstep"}]},
+        "stunned": {"frames": 45, "loop": false, "events": []},
+        "death": {"frames": 30, "loop": false, "events": [{"frame": 30, "name": "DeathEnd"}]}
+      }
+    },
+    "core_warden": {
+      "model": "CoreWarden",
+      "clips": {
+        "idle": {"frames": 60, "loop": true, "events": []},
+        "walk": {"frames": 40, "loop": true, "events": [{"frame": 10, "name": "Footstep"}, {"frame": 30, "name": "Footstep"}]},
+        "windup": {"frames": 24, "loop": false, "events": [{"frame": 24, "name": "ChargeStart"}]},
+        "charge": {"frames": 16, "loop": true, "events": [{"frame": 4, "name": "Footstep"}, {"frame": 12, "name": "Footstep"}]},
+        "burst": {"frames": 36, "loop": false, "events": [{"frame": 24, "name": "BurstFire"}]},
+        "summon": {"frames": 45, "loop": false, "events": [{"frame": 30, "name": "SummonSpawn"}]},
+        "stunned": {"frames": 60, "loop": false, "events": []},
+        "death": {"frames": 90, "loop": false, "events": [{"frame": 90, "name": "DeathEnd"}]}
+      }
+    }
+  }
+}

@@ -7,7 +7,7 @@ namespace Overload
     /// <summary>Pause (with confirm dialog), Game Over, Victory and screen switching.</summary>
     public partial class GameUI
     {
-        private readonly List<UiButton> _pauseButtons = new List<UiButton>(5);
+        private readonly List<UiButton> _pauseButtons = new List<UiButton>(6);
         private RectTransform _pauseRoot;
         private CanvasGroup _pauseGroup;
         private Text _pauseInfoText;
@@ -44,7 +44,7 @@ namespace Overload
             CreateDim(_pauseRoot, 0.65f);
 
             const float panelW = 560f;
-            const float panelH = 666f;
+            const float panelH = 740f;
             Image border;
             RectTransform panel = CreatePanel(_pauseRoot, "Pause Panel", new Vector2(0.5f, 0.5f),
                 new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(panelW, panelH), 0.82f, out border);
@@ -69,20 +69,23 @@ namespace Overload
                 new Vector2(btnX, -348f), _game.ShowSettings, UiButtonKind.Secondary));
             _pauseButtons.Add(CreateButton(panel, "CONTROLS", new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(btnX, -428f), _game.ShowControls, UiButtonKind.Secondary));
+            _pauseTipsRow = BuildCompactToggleRow(panel, "Gameplay Tips", "GAMEPLAY TIPS",
+                new Vector2(btnX, -508f), 420f, 64f, _tipsEnabled, SetTipsEnabled);
+            _pauseButtons.Add(_pauseTipsRow);
             // 24 px extra space on top of the standard 16 px gap before the destructive action.
             _pauseButtons.Add(CreateButton(panel, "ABANDON RUN", new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(btnX, -532f), () => OpenConfirm(false), UiButtonKind.Danger));
+                new Vector2(btnX, -596f), () => OpenConfirm(false), UiButtonKind.Danger));
 
             // Panel foot hint: ESC keycap + "Resume".
             float escW = KeycapWidth("ESC", 40f, 20);
             const string resumeHint = "Resume";
             float hintW = 68f;
             float left = (panelW - (escW + 10f + hintW)) * 0.5f;
-            CreateKeycap(panel, "ESC", new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(left, -630f), 20, 40f);
+            CreateKeycap(panel, "ESC", new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(left, -694f), 20, 40f);
             Text hint = CreateText(panel, "Foot Hint", resumeHint, 20, UiTheme.TextSecondary, TextAnchor.MiddleLeft,
                 UiFonts.Body);
             Place(hint.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 0.5f),
-                new Vector2(left + escW + 10f, -630f), new Vector2(hintW + 30f, 26f));
+                new Vector2(left + escW + 10f, -694f), new Vector2(hintW + 30f, 26f));
 
             // Confirmation dialog (560 x 240, safe choice CANCEL selected by default).
             _dialogRoot = CreateRect("Confirm Dialog", _pauseRoot);
@@ -120,6 +123,7 @@ namespace Overload
                 _pauseInfoText.text = "Wave " + _game.CurrentWave + " / " + GameContent.Waves.Length + " · " +
                                       FormatTime(_game.RunTime);
             }
+            RefreshTipsControls();
             SetNav(_pauseButtons, 0);
         }
 
@@ -336,6 +340,10 @@ namespace Overload
         {
             _shownState = state;
             _hudTargetAlpha = state == GameState.Playing ? 1f : 0f;
+            if (state == GameState.Title || state == GameState.GameOver || state == GameState.Victory)
+            {
+                ResetTips();
+            }
             if (state == GameState.Playing && _firstPlayTime < 0f)
             {
                 _firstPlayTime = _uiTime;

@@ -104,7 +104,7 @@ namespace Overload
             turret.attackDamage = 15f;
             turret.attackRange = 18f;
             turret.attackCooldown = 2.6f;
-            turret.telegraphTime = 0.6f;
+            turret.telegraphTime = 0.3f;
             turret.radius = 0.8f;
             turret.height = 1.5f;
             turret.accentColor = GameColors.Orange;

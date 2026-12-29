@@ -465,18 +465,19 @@ namespace Overload
         private static void SetupEnvironment()
         {
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.11f, 0.14f, 0.18f);
+            RenderSettings.ambientLight = new Color(0.18f, 0.24f, 0.30f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = new Color(0.015f, 0.028f, 0.04f);
-            RenderSettings.fogStartDistance = 38f;
-            RenderSettings.fogEndDistance = 92f;
+            RenderSettings.fogColor = new Color(0.03f, 0.07f, 0.11f);
+            RenderSettings.fogStartDistance = 30f;
+            RenderSettings.fogEndDistance = 110f;
 
             var camera = Camera.main;
             if (camera != null)
             {
                 camera.clearFlags = CameraClearFlags.SolidColor;
-                camera.backgroundColor = new Color(0.006f, 0.012f, 0.018f);
+                // Brighter blue/teal background so the sky above the walls is never black.
+                camera.backgroundColor = new Color(0.04f, 0.10f, 0.16f);
                 camera.farClipPlane = 120f;
             }
         }

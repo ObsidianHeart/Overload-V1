@@ -390,7 +390,7 @@ namespace Overload
             string[] lines =
             {
                 "Shield absorbs 40 damage for 10 s.",
-                "Stun grenade stuns enemies within 4 m for 2.5 s; press G.",
+                "Stun grenade stuns enemies within 4 m for 2.5 s; press G. First person: hold G for landing preview, release to throw.",
                 "Buffer gives +30% move and attack speed for 8 s."
             };
             Sprite[] icons = { UiSprites.Hexagon, UiSprites.Canister, UiSprites.Bolt };
@@ -525,7 +525,7 @@ namespace Overload
                 new Vector2(390f, 34f));
 
             RectTransform track = CreateRect("Track", row);
-            Place(track, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(440f, 0f), new Vector2(260f, 12f));
+            Place(track, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(440f, 0f), new Vector2(260f, 20f));
             var trackBack = track.gameObject.AddComponent<Image>();
             trackBack.sprite = UiSprites.Bar;
             trackBack.type = Image.Type.Sliced;
@@ -539,7 +539,7 @@ namespace Overload
 
             Image knob = CreateImage(track, "Knob", UiTheme.Cyan, UiSprites.Keycap, Image.Type.Sliced);
             Place(knob.rectTransform, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(Mathf.Clamp01(initial01) * 260f, 0f), new Vector2(20f, 20f));
+                new Vector2(Mathf.Clamp01(initial01) * 260f, 0f), new Vector2(28f, 28f));
 
             Text value = CreateText(row, "Value", Mathf.RoundToInt(initial01 * 100f).ToString(), UiTheme.BodySize,
                 UiTheme.TextSecondary, TextAnchor.MiddleRight, UiFonts.Hud);
@@ -662,6 +662,75 @@ namespace Overload
                 _ctx.CameraRig.Sensitivity);
             SetSliderValue(_sensitivityRow, sensitivity01);
             SetToggleValue(_shakeRow, _ctx.CameraRig.ShakeEnabled, false);
+        }
+
+        /// <summary>Compact toggle row for the pause panel (label left, ON/OFF value and switch right).</summary>
+        private UiButton BuildCompactToggleRow(RectTransform panel, string name, string label, Vector2 pos,
+            float width, float height, bool initialOn, System.Action<bool> onChanged)
+        {
+            RectTransform row = CreateRect(name + " Row", panel);
+            Place(row, new Vector2(0f, 1f), new Vector2(0f, 1f), pos, new Vector2(width, height));
+
+            var background = row.gameObject.AddComponent<Image>();
+            background.sprite = UiSprites.Panel;
+            background.type = Image.Type.Sliced;
+            background.color = UiTheme.WithAlpha(UiTheme.PanelHex, 0f);
+            background.raycastTarget = false;
+            Image border = CreateImage(row, "Border", UiTheme.WithAlpha(UiTheme.Cyan, 0f), UiSprites.Frame,
+                Image.Type.Sliced);
+            Stretch(border.rectTransform);
+
+            Image accent = CreateImage(row, "Accent", UiTheme.WithAlpha(UiTheme.Cyan, 0.55f));
+            Place(accent.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(10f, 0f),
+                new Vector2(4f, height - 24f));
+
+            Text labelText = CreateText(row, "Label", label, UiTheme.ButtonSize, UiTheme.TextPrimary,
+                TextAnchor.MiddleLeft, UiFonts.Hud);
+            Place(labelText.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(28f, 0f),
+                new Vector2(width - 200f, 34f));
+
+            RectTransform track = CreateRect("Toggle", row);
+            Place(track, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-96f, 0f), new Vector2(64f, 30f));
+            var trackBack = track.gameObject.AddComponent<Image>();
+            trackBack.sprite = UiSprites.Keycap;
+            trackBack.type = Image.Type.Sliced;
+            trackBack.color = UiTheme.WithAlpha(UiTheme.PanelHex, 0.9f);
+            trackBack.raycastTarget = false;
+            Image frame = CreateImage(track, "Frame", UiTheme.KeycapBorder, UiSprites.KeycapFrame, Image.Type.Sliced);
+            Stretch(frame.rectTransform);
+
+            Image knob = CreateImage(track, "Knob", initialOn ? UiTheme.Cyan : UiTheme.Disabled, UiSprites.Keycap,
+                Image.Type.Sliced);
+            Place(knob.rectTransform, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(initialOn ? 46f : 18f, 0f), new Vector2(22f, 22f));
+
+            Text value = CreateText(row, "Value", initialOn ? "ON" : "OFF", 20,
+                initialOn ? UiTheme.Cyan : UiTheme.TextSecondary, TextAnchor.MiddleRight, UiFonts.Hud);
+            Place(value.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-18f, 0f),
+                new Vector2(68f, 30f));
+
+            var toggle = new UiToggle
+            {
+                TrackBack = trackBack,
+                TrackFrame = frame,
+                Knob = knob,
+                Value = value,
+                Label = labelText,
+                ValueOn = initialOn,
+                OnChanged = onChanged
+            };
+            var button = new UiButton
+            {
+                Rect = row,
+                Background = background,
+                Border = border,
+                Accent = accent,
+                Label = labelText,
+                Kind = UiButtonKind.Toggle,
+                Toggle = toggle
+            };
+            button.Action = () => SetToggleValue(button, !toggle.ValueOn, true);
+            return button;
         }
     }
 }

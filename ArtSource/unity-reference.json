@@ -1,0 +1,623 @@
+{
+  "meta": {
+    "project": "Overload V1",
+    "unityVersion": "6000.6.7f1",
+    "date": "2026-12-20",
+    "units": "1 Unity unit = 1 metre",
+    "coordinateSystem": "Unity: +X right, +Y up, +Z forward. Blender: +X right, +Y forward is -Y, +Z up. Exported characters face +Z in Unity.",
+    "source": "Read from the project's runtime-generation scripts. The playable scene contains only GameBootstrap + camera; every object below is created at runtime, so there are no prefab assets to inspect. Visual bounds are computed from the primitive sizes in code; collider sizes are exact.",
+    "scene": "Assets/Scenes/Overload.unity",
+    "entryPoint": "Assets/Overload/Scripts/Core/GameBootstrap.cs",
+    "note": "The art spec says to replace visuals only. All current visuals are primitives under a child named Visual. Gameplay scripts use root transforms, colliders and a few named children listed in sockets."
+  },
+  "materials": {
+    "currentUnityMaterials": {
+      "Metal": { "baseColor": "#383F4A", "metallic": 0.35, "smoothness": 0.5, "emission": "none" },
+      "DarkMetal": { "baseColor": "#1A1D21", "metallic": 0.3, "smoothness": 0.38, "emission": "none" },
+      "Wall": { "baseColor": "#1F2429", "metallic": 0.25, "smoothness": 0.32, "emission": "none" },
+      "Pillar": { "baseColor": "#292E33", "metallic": 0.35, "smoothness": 0.42, "emission": "none" },
+      "Floor": { "baseColor": "#1C2024", "metallic": 0.2, "smoothness": 0.5, "emission": "grid texture" },
+      "CyanGlow": { "baseColor": "#27E0FF", "metallic": 0.0, "smoothness": 0.2, "emission": "#27E0FF x3.2" },
+      "OrangeGlow": { "baseColor": "#FF8A1E", "metallic": 0.0, "smoothness": 0.2, "emission": "#FF8A1E x3.4" },
+      "GreenGlow": { "baseColor": "#4CFF7A", "metallic": 0.0, "smoothness": 0.2, "emission": "#4CFF7A x3.0" },
+      "RedGlow": { "baseColor": "#FF2638", "metallic": 0.0, "smoothness": 0.2, "emission": "#FF2638 x3.6" },
+      "WhiteGlow": { "baseColor": "#FFFFFF", "metallic": 0.0, "smoothness": 0.2, "emission": "#FFFFFF x3.2" },
+      "ShieldGlow": { "baseColor": "#33B3FF", "metallic": 0.0, "smoothness": 0.2, "emission": "#33B3FF x2.4" },
+      "ShieldBlueGlow": { "baseColor": "#3D8CFF", "metallic": 0.0, "smoothness": 0.2, "emission": "#3D8CFF x3.2" },
+      "YellowGlow": { "baseColor": "#FFD933", "metallic": 0.0, "smoothness": 0.2, "emission": "#FFD933 x3.2" },
+      "PurpleGlow": { "baseColor": "#B85AFF", "metallic": 0.0, "smoothness": 0.2, "emission": "#B85AFF x3.4" },
+      "PickupShieldGlow": { "baseColor": "#3D8CFF", "metallic": 0.0, "smoothness": 0.2, "emission": "#3D8CFF x1.25" },
+      "PickupYellowGlow": { "baseColor": "#FFD933", "metallic": 0.0, "smoothness": 0.2, "emission": "#FFD933 x1.2" },
+      "PickupPurpleGlow": { "baseColor": "#B85AFF", "metallic": 0.0, "smoothness": 0.2, "emission": "#B85AFF x1.3" },
+      "PickupWhiteGlow": { "baseColor": "#E0F2FF", "metallic": 0.0, "smoothness": 0.2, "emission": "#E0F2FF x1.6" },
+      "ReactorGlow": { "baseColor": "#1AD9FF", "metallic": 0.0, "smoothness": 0.2, "emission": "#1AD9FF x4.5" },
+      "GateField": { "baseColor": "#FF8A1E", "metallic": 0.0, "smoothness": 0.2, "emission": "#FF8A1E x0.85" },
+      "CyanLine": { "baseColor": "#27E0FF", "metallic": 0.0, "smoothness": 0.2, "emission": "#27E0FF x0.8" },
+      "Hazard": { "baseColor": "#171208", "metallic": 0.3, "smoothness": 0.35, "emission": "#FF8A1E x0.5" },
+      "ShieldBubble": { "baseColor": "#3D7BFF", "metallic": 0.0, "smoothness": 0.8, "emission": "#3D7BFF x1.5", "transparent": "alpha 25%, no depth write" },
+      "BufferAura": { "baseColor": "#B85AFF", "metallic": 0.0, "smoothness": 0.6, "emission": "#B85AFF x0.8", "transparent": "alpha 10%" }
+    },
+    "specMaterialMapping": {
+      "MetalDark": "DarkMetal",
+      "MetalMid": "Metal",
+      "Floor": "Floor",
+      "PlayerShell": "new (white shell; currently player uses Metal for body/head)",
+      "EnemyShell": "new (dark red-brown; currently enemies use Metal/DarkMetal)",
+      "BossShell": "new (dark purple; currently boss uses Metal/DarkMetal)",
+      "Cyan": "CyanGlow",
+      "Orange": "OrangeGlow",
+      "Green": "GreenGlow",
+      "Hazard": "Hazard",
+      "PickupBlue": "PickupShieldGlow",
+      "PickupYellow": "PickupYellowGlow",
+      "PickupPurple": "PickupPurpleGlow",
+      "ShieldBubble": "ShieldBubble",
+      "BossCore_Phase2": "new (orange x4; currently boss core swaps RedGlow -> OrangeGlow in phase 2)"
+    },
+    "notes": [
+      "Current material names are not the art-spec names. The Unity material remap postprocessor must map by the spec names (MetalDark, MetalMid, Floor, PlayerShell, EnemyShell, BossShell, Cyan, Orange, Green, Hazard, PickupBlue, PickupYellow, PickupPurple, ShieldBubble, BossCore_Phase2).",
+      "No image textures are used on models. The floor uses a generated grid texture; the art spec asks for flat colours, so the new floor material can drop it or keep a subtle grid if approved."
+    ]
+  },
+  "objects": {
+    "player": {
+      "name": "Player",
+      "prefabPath": "runtime (PlayerFactory.Create)",
+      "layer": 0,
+      "tag": "Player",
+      "pivot": [0.0, 0.0, 0.0],
+      "pivotNote": "Ground centre between the feet; root stays at the feet.",
+      "collider": {
+        "type": "CharacterController",
+        "height": 1.8,
+        "radius": 0.45,
+        "center": [0.0, 0.9, 0.0],
+        "skinWidth": 0.04,
+        "stepOffset": 0.3,
+        "slopeLimit": 50
+      },
+      "visualBounds": {
+        "heightMainShell": 1.71,
+        "heightAntennaTip": 1.95,
+        "width": 1.12,
+        "depth": 0.69,
+        "source": "Capsule body 0.9 tall at torso y0.95; head shell sphere 0.4 at y1.51; antenna tip sphere 0.055 at y1.89."
+      },
+      "visualRoot": "Visual (0,0,0)",
+      "parts": [
+        "Torso (0,0.95,0) -> Body capsule r0.32 h0.9, Chest Plate 0.64x0.42x0.28, Chest Light, Backpack 0.44x0.48x0.22, Backpack Core",
+        "Head (torso + 0,0.56,0) -> Head Shell sphere d0.4, Visor 0.31x0.1x0.06, Antenna, Antenna Tip",
+        "Shoulder L/R at x +/-0.44 y+0.19 -> 0.24x0.17x0.28",
+        "Arm L/R at x +/-0.45 y+0.12 -> capsule r0.1 h0.46 at local y-0.22, Hand sphere d0.17 at local y-0.47",
+        "Leg L/R at x +/-0.18 y0.82 -> capsule r0.13 h0.66 at local y-0.33, Foot 0.24x0.15x0.38 at local (0,-0.72,0.08)",
+        "Wrench child of Arm R (see wrench_third_person)"
+      ],
+      "sockets": {
+        "weaponSocket": "Visual/Torso/Arm R/Hand R (mesh sphere, local (0,-0.47,0) under Arm R)",
+        "wrenchTip": "Visual/Torso/Arm R/Wrench/Wrench Tip (mesh box, local (0,0,0.54) under Wrench)",
+        "shieldSocket": "Shield Bubble (local (0,0.95,0) under Player)"
+      },
+      "notes": [
+        "No armature and no Animator. Bob, lean, arm swing, attack poses and first-person pose are procedural in PlayerVisuals.",
+        "Current player is a capsule body + sphere head; the art spec's 1.6 m repair robot is 0.11 m shorter than the main shell and 0.35 m shorter than the antenna tip.",
+        "The art spec's part table is compatible with the 1.8 m CharacterController if the visual stays inside it."
+      ]
+    },
+    "wrench_third_person": {
+      "name": "Wrench",
+      "parent": "Player/Visual/Torso/Arm R",
+      "pivot": [0.45, 0.55, 0.06],
+      "pivotNote": "Grip end of the handle; the wrench points +Z and sits at the right hand.",
+      "visualBounds": {
+        "length": 0.6,
+        "handleLength": 0.42,
+        "headWidth": 0.2,
+        "headHeight": 0.14,
+        "tipZ": 0.57
+      },
+      "parts": [
+        "Wrench Handle cylinder r0.032 h0.42 at local (0,0,0.18), rotated 90 X",
+        "Wrench Head box 0.2x0.14x0.2 at local (0,0,0.43)",
+        "Wrench Tip box 0.18x0.05x0.06 at local (0,0,0.54)"
+      ],
+      "notes": [
+        "Art spec wants 0.9 m total (0.65 handle + C jaw). Current placeholder is 0.60 m from grip to tip, so it is 33% shorter.",
+        "No separate third-person wrench object exists; this is the same object the first-person view uses."
+      ]
+    },
+    "first_person_wrench": {
+      "name": "First-person pose of Arm R + Wrench",
+      "prefabPath": "runtime (PlayerVisuals.SetFirstPerson)",
+      "camera": "ArenaCamera first-person eye at player + (0,1.45,0), vertical FOV 80, near clip default 0.3 (spec asks 0.01 on a view-model camera)",
+      "pose": {
+        "armLocalPosition": [0.47, 0.2, 0.27],
+        "armLocalRotationEuler": [-58, -15, 8],
+        "armLocalScale": 0.48,
+        "wrenchLocalPosition": [0.0, -0.52, 0.06],
+        "wrenchLocalScale": 1.0
+      },
+      "cameraSpaceApprox": {
+        "armPivot": [0.47, -0.3, 0.27],
+        "hand": [0.47, -0.55, 0.3],
+        "note": "Camera space: +X right, +Y up, +Z forward. The torso is at y0.95, arm pivot at torso y+0.20, so arm pivot is 0.30 m below the 1.45 m eye."
+      },
+      "notes": [
+        "There is no separate view-model camera or Viewmodel layer. The first-person view hides body renderers but keeps the right arm and wrench, scaled to 48% and posed lower-right.",
+        "Art spec asks for a separate FP arm/wrench on its own camera at FOV 60, near clip 0.01, hand rest at Unity (0.28,-0.30,0.50). Current arm pivot is (0.47,-0.30,0.27); x is 0.19 m further right and z 0.23 m closer.",
+        "Current hand is a sphere and fingers do not exist. The art spec's FP model (forearm, cuff, palm, 4 fingers, thumb, detailed wrench) replaces this."
+      ]
+    },
+    "spark_drone": {
+      "name": "SparkDrone",
+      "prefabPath": "runtime (EnemyFactory.Create / PoolManager)",
+      "layer": 0,
+      "tag": "Untagged",
+      "pivot": [0.0, 0.0, 0.0],
+      "pivotNote": "Ground point under the drone; visual is lifted 0.92 m.",
+      "collider": {
+        "type": "SphereCollider",
+        "radius": 0.52,
+        "center": [0.0, 0.92, 0.0],
+        "isTrigger": true,
+        "worldBoundsY": [0.4, 1.44]
+      },
+      "visualBounds": {
+        "height": 0.68,
+        "width": 0.84,
+        "depth": 0.785,
+        "bodySphereDiameter": 0.68,
+        "bodyCenterY": 0.92,
+        "top": 1.26,
+        "bottom": 0.58
+      },
+      "parts": [
+        "Visual at (0,0.92,0)",
+        "Body sphere d0.68 at zero",
+        "Eye sphere d0.2 at z0.33; Eye Ring cylinder r0.13 h0.04 at z0.3",
+        "Prongs 2x cylinder r0.022 h0.34 along Z at x +/-0.2 z0.35; Prong Tip sphere d0.07 at z0.54",
+        "Fins 2x box 0.12x0.24x0.26 at x +/-0.36 z-0.08",
+        "Hover Ring cylinder r0.28 h0.05 at y-0.3"
+      ],
+      "sockets": {
+        "hitPoint": "collider centre (0,0.92,0); no child"
+      },
+      "notes": [
+        "Art spec: 0.8 m, body 0.55, 1500 tris. Current body 0.68 (+24%) and collider 1.04 m tall (+30%).",
+        "No armature; hover/windup/lunge/recover/death are procedural in SparkDrone."
+      ]
+    },
+    "turret": {
+      "name": "Turret",
+      "prefabPath": "runtime (EnemyFactory.Create / PoolManager)",
+      "layer": 0,
+      "tag": "Untagged",
+      "pivot": [0.0, 0.0, 0.0],
+      "pivotNote": "Ground centre between the tripod legs.",
+      "collider": {
+        "type": "CapsuleCollider",
+        "radius": 0.62,
+        "height": 1.7,
+        "center": [0.0, 0.85, 0.0],
+        "isTrigger": true,
+        "worldBoundsY": [0.0, 1.7]
+      },
+      "visualBounds": {
+        "height": 1.33,
+        "width": 1.24,
+        "depth": 1.4,
+        "top": 1.33,
+        "bottom": 0.0
+      },
+      "parts": [
+        "Visual at zero",
+        "Base cylinder r0.62 h0.32 at y0.16; Base Glow r0.46 h0.06 at y0.34",
+        "Legs 3x cylinder r0.07 h0.75 at radius 0.48, y0.38, 120 degrees apart",
+        "Neck cylinder r0.24 h0.55 at y0.82",
+        "Head transform at y1.15; Head Shell cylinder r0.38 h0.36; Eye sphere d0.18 at z0.52; Barrel cylinder r0.065 h0.7 along Z at z0.34; Barrel Ring r0.1 at z0.58",
+        "Barrel Tip empty at head-local (0,0,0.7)",
+        "Laser Sight and Fire Lane LineRenderers"
+      ],
+      "sockets": {
+        "muzzle": "Visual/Head/Barrel Tip (empty, head-local (0,0,0.7); world at y1.15 z0.7). Scripts use _barrelTip.",
+        "hitPoint": "collider centre (0,0.85,0); no child",
+        "headBone": "Visual/Head (separate transform, turns to aim)"
+      },
+      "notes": [
+        "Art spec: 1.4 m, 2000 tris. Current 1.33 m (-5%), within tolerance.",
+        "Art spec Muzzle at (0,-0.86,1.18) in Blender -> Unity (0,1.18,0.86). Current barrel tip is at (0,1.15,0.70); 0.16 m short.",
+        "No armature; idle/aim/warn/fire/cooldown/death are procedural. Head transform is the only animated part."
+      ]
+    },
+    "shield_bot": {
+      "name": "ShieldBot",
+      "prefabPath": "runtime (EnemyFactory.Create / PoolManager)",
+      "layer": 0,
+      "tag": "Untagged",
+      "pivot": [0.0, 0.0, 0.0],
+      "pivotNote": "Ground centre between the feet.",
+      "collider": {
+        "type": "CapsuleCollider",
+        "radius": 0.88,
+        "height": 2.05,
+        "center": [0.0, 1.02, 0.0],
+        "isTrigger": true,
+        "worldBoundsY": [0.0, 2.045]
+      },
+      "visualBounds": {
+        "height": 2.1,
+        "width": 1.65,
+        "depth": 0.9,
+        "top": 2.1,
+        "bottom": 0.0
+      },
+      "parts": [
+        "Visual at zero",
+        "Body box 1.15x1.15x0.85 at y1.15; Chest 0.8x0.55x0.18 at z0.4; Chest Light",
+        "Head 0.62x0.42x0.58 at y1.86 z0.05; Visor 0.42x0.1x0.04 at z0.36",
+        "Shoulders 2x 0.28x0.32x0.65 at x +/-0.72 y1.48",
+        "Legs 2x 0.34x0.85x0.42 at x +/-0.3 y0.43; Feet 2x 0.4x0.18x0.56 at y0.09 z0.08",
+        "Shield transform at (0,1.15,0.62); Shield Plate 1.65x1.9x0.13 plus glow bars",
+        "No arms (art spec adds 2 arms 0.2x0.6x0.2 at x +/-0.58)"
+      ],
+      "sockets": {
+        "shield": "Visual/Shield (plate centre; scripts rotate/raise this transform)",
+        "hitPoint": "collider centre (0,1.02,0); no child",
+        "weakPoint": "rear battery not modelled; art spec adds an exposed cell at (0,0.45,1.35) in Blender -> Unity (0,1.35,-0.45)"
+      },
+      "notes": [
+        "Art spec: 2.0 m, 4000 tris. Current 2.10 m (+5%), right at tolerance.",
+        "No armature; idle/walk/block/windup/charge/stunned/death are procedural. Shield transform is animated."
+      ]
+    },
+    "core_warden": {
+      "name": "CoreWarden",
+      "prefabPath": "runtime (EnemyFactory.Create / PoolManager)",
+      "layer": 0,
+      "tag": "Untagged",
+      "pivot": [0.0, 0.0, 0.0],
+      "pivotNote": "Ground centre between the feet.",
+      "collider": {
+        "type": "CapsuleCollider",
+        "radius": 1.5,
+        "height": 4.0,
+        "center": [0.0, 2.0, 0.0],
+        "isTrigger": true,
+        "worldBoundsY": [0.0, 4.0]
+      },
+      "visualBounds": {
+        "height": 4.45,
+        "width": 3.7,
+        "depth": 1.85,
+        "top": 4.45,
+        "bottom": 0.0
+      },
+      "parts": [
+        "Visual at zero",
+        "Legs 2x 0.62x2.0x0.8 at x +/-0.72 y1.0; Feet 2x 0.8x0.24x1.1 at y0.12 z0.18; Knee Lights",
+        "Torso 2.15x2.1x1.45 at y2.55; Abdomen 1.35x0.6x1.05 at y1.63",
+        "Chest transform at (0,2.7,0.72); Chest Core cylinder r0.52 h0.12; Chest Ring r0.72 h0.08",
+        "Head 0.95x0.72x0.85 at y3.85 z0.05; Visor 0.7x0.14x0.05 at z0.5; Crest 0.24x0.4x0.6 at y4.25",
+        "Shoulders 2x 0.72x0.82x1.2 at x +/-1.48 y3.0; Shoulder Lights",
+        "Arm L/R transforms at x +/-1.55 y2.75; Arm Mesh 0.52x1.5x0.52 at local y-0.72; Fist 0.65x0.52x0.65 at local y-1.55",
+        "Back Pack 1.5x1.5x0.45 at z-0.9; Exhausts 2x cylinder r0.16 h0.8 at x +/-0.48 y3.55 z-0.92"
+      ],
+      "sockets": {
+        "muzzle": "none; burst originates at Visual/Chest (0,2.7,0.72). Scripts use _chest and Core Light.",
+        "hitPoint": "collider centre (0,2.0,0); no child",
+        "chestCore": "Visual/Chest (phase 2 swaps RedGlow to OrangeGlow)"
+      },
+      "notes": [
+        "Art spec: 4.0 m, 12000 tris. Current 4.45 m (+11%); collider is exactly 4.0.",
+        "No armature; idle/walk/windup/charge/burst/summon/stunned/death are procedural. Chest and arms are transforms."
+      ]
+    },
+    "energy_orb": {
+      "name": "Energy Orb",
+      "prefabPath": "runtime (PoolManager.CreateProjectile)",
+      "layer": 0,
+      "tag": "Untagged",
+      "pivot": [0.0, 0.0, 0.0],
+      "pivotNote": "Centre of the orb.",
+      "collider": "none; Projectile uses SphereCast with an attack-supplied radius",
+      "visualBounds": {
+        "diameter": 0.44
+      },
+      "parts": [
+        "Orb sphere d0.44 at zero",
+        "TrailRenderer 0.22 s, width 0.28 -> 0"
+      ],
+      "notes": [
+        "Art spec: 0.4 diameter, 200 tris. Current 0.44 (+10%).",
+        "Spawned at turret Barrel Tip or Core Warden chest."
+      ]
+    },
+    "health_cell": {
+      "name": "Health Cell",
+      "prefabPath": "runtime (HealthPickup.Create)",
+      "layer": 0,
+      "tag": "Untagged",
+      "pivot": [0.0, 0.0, 0.0],
+      "pivotNote": "Ground point; visual starts 0.08 m above it.",
+      "collider": "none; collected within 1.3 m horizontal distance",
+      "visualBounds": {
+        "height": 0.6,
+        "diameter": 0.4,
+        "top": 0.6,
+        "bottom": 0.08
+      },
+      "parts": [
+        "Cell Body cylinder r0.2 h0.42 at y0.32",
+        "Cap Top cylinder r0.1 h0.08 at y0.56; Cap Bottom r0.1 h0.08 at y0.08",
+        "2x Cell Strip 0.26x0.045x0.02 at y0.22 and y0.42 z0.205",
+        "Cell Light point light"
+      ],
+      "notes": [
+        "Art spec: 0.5 tall, 300 tris. Current 0.6 (+20%).",
+        "Floats and spins in code (origin at ground, not centre)."
+      ]
+    },
+    "pickups": {
+      "shield": {
+        "name": "Pickup Shield",
+        "prefabPath": "runtime (PickupSpawner)",
+        "pivot": [0.0, 1.02, 0.0],
+        "pivotNote": "Centre of the floating badge; spawned at y1.02.",
+        "collider": "none; collected within 1.0 m",
+        "visualBounds": {
+          "diameter": 0.92,
+          "thickness": 0.21
+        },
+        "parts": [
+          "Badge cylinder r0.46 h0.14 rotated 90 X",
+          "Badge Core cylinder r0.28 h0.07 at z+0.085 and z-0.085",
+          "3x Badge Bar 0.56x0.07x0.21 rotated 0/60/120 Z",
+          "Pickup Beam LineRenderer -1.1..1.15 Y",
+          "Pickup Light"
+        ],
+        "notes": "Art spec: hexagon 0.5x0.5x0.1. Current disc is 0.92 across (+84%) and 0.21 thick."
+      },
+      "stunGrenade": {
+        "name": "Pickup StunGrenade",
+        "prefabPath": "runtime (PickupSpawner)",
+        "pivot": [0.0, 1.02, 0.0],
+        "collider": "none; collected within 1.0 m",
+        "visualBounds": {
+          "diameterIncludingRing": 1.04,
+          "canisterDiameter": 0.4,
+          "height": 0.66
+        },
+        "parts": [
+          "Canister cylinder r0.2 h0.56",
+          "Cap Top/Bottom cylinder r0.125 h0.1 at y+/-0.33",
+          "Canister Band 0.44x0.09x0.44 at y0.04",
+          "Canister Ring LineRenderer circle r0.52 tilted 12/8 degrees",
+          "Pickup Beam and Light"
+        ],
+        "notes": "Art spec: 0.2x0.2x0.4 with a 0.12 ring. Current canister is 0.4 across, 0.66 tall, ring 1.04 across."
+      },
+      "buffer": {
+        "name": "Pickup Buffer",
+        "prefabPath": "runtime (PickupSpawner)",
+        "pivot": [0.0, 1.02, 0.0],
+        "collider": "none; collected within 1.0 m",
+        "visualBounds": {
+          "width": 0.66,
+          "height": 0.8,
+          "depth": 0.3
+        },
+        "parts": [
+          "Cell 0.56x0.72x0.22",
+          "Cell Frame Top/Bottom 0.64x0.08x0.3 at y+/-0.38",
+          "Cell Rail L/R 0.08x0.72x0.3 at x+/-0.29",
+          "Bolt 1/2/3 0.12-0.14 x 0.27-0.29 x 0.27, rotated 24/-34/24 Z",
+          "Pickup Beam and Light"
+        ],
+        "notes": "Art spec: 0.28x0.28x0.42. Current 0.66x0.80x0.30, roughly 2.3x wider/taller."
+      },
+      "common": {
+        "floatHeight": 1.02,
+        "bob": "sin(t*2.4 + offset) * 0.1 m",
+        "spin": "45 degrees/s around Y",
+        "collectRadius": 1.0,
+        "lifetime": 12.0,
+        "blinkLast": 3.0,
+        "maxActive": 2
+      }
+    },
+    "stun_grenade": {
+      "name": "Stun Grenade",
+      "prefabPath": "runtime (StunGrenade.Throw)",
+      "layer": 0,
+      "tag": "Untagged",
+      "pivot": [0.0, 0.0, 0.0],
+      "pivotNote": "Centre of the thrown sphere.",
+      "collider": "none; 4 m OverlapSphere on landing",
+      "visualBounds": {
+        "diameter": 0.34
+      },
+      "parts": [
+        "Canister sphere d0.34",
+        "Cap cylinder r0.09 h0.1 at y0.15",
+        "TrailRenderer",
+        "Grenade Light"
+      ],
+      "notes": [
+        "Art spec: same mesh as the stun pickup (0.2x0.2x0.4 cylinder). Current is a 0.34 sphere.",
+        "Arc: 0.5 s flight, 10 m max range, explosion radius 4 m, stun 2.5 s, boss slow 30% for 2 s."
+      ]
+    },
+    "shield_bubble": {
+      "name": "Shield Bubble",
+      "prefabPath": "runtime (PlayerEffects.BuildBubble)",
+      "parent": "Player",
+      "pivot": [0.0, 0.95, 0.0],
+      "pivotNote": "Centre of the bubble, 0.95 m above the player's feet.",
+      "collider": "none; gameplay shield is a value in PlayerEffects",
+      "visualBounds": {
+        "diameter": 1.68,
+        "innerDiameter": 1.55,
+        "bufferAuraDiameter": 1.42
+      },
+      "parts": [
+        "Bubble sphere d1.55 (ShieldBubble material)",
+        "Bubble Rim sphere d1.68",
+        "Buffer Aura sphere d1.42",
+        "Buffer Halo 0/1 LineRenderer circles r0.86/0.66",
+        "Buffer Light"
+      ],
+      "notes": [
+        "Art spec: 2.0 m icosphere, 320 tris, named ShieldBubble, on ShieldSocket. Current is a 1.68 sphere (-16%).",
+        "Current bubble is a child of Player at local y0.95 and is hidden/shown by PlayerEffects; no separate socket empty."
+      ]
+    },
+    "arena": {
+      "root": "Arena at (0,0,0)",
+      "floor": {
+        "name": "Floor",
+        "mesh": "Octagon, circumradius 15.6, 8 triangles, top surface y=0, one-sided",
+        "collider": { "type": "BoxCollider", "center": [0.0, -0.5, 0.0], "size": [40.56, 1.0, 40.56] },
+        "notes": "Art spec: 0.5 m thick slab, panel grooves every 2 m, cyan lines centre-to-gate. Current is a flat mesh with a 1 m box collider, a grid texture, a cyan border ring at apothem-0.25 and a 2.9 m centre ring/pad."
+      },
+      "walls": {
+        "radius": 15.9,
+        "segments": 8,
+        "thickness": 0.6,
+        "heights": { "north": 6.2, "south": 1.35, "east": 3.7, "west": 3.7 },
+        "gateGap": 3.2,
+        "collider": "BoxCollider per wall segment (length x height x 0.6), including gate-side pieces",
+        "notes": "Art spec: north 3.0, east/west 2.0, south 0.8, 4 m straight / 4.24 m diagonal pieces. Current walls are much taller: north +107%, east/west +85%, south +69%."
+      },
+      "gates": {
+        "count": 4,
+        "positions": [[0.0, 0.0, 15.0], [0.0, 0.0, -15.0], [15.0, 0.0, 0.0], [-15.0, 0.0, 0.0]],
+        "opening": 3.2,
+        "parts": [
+          "Post L/R 0.28x3.4x0.45 at x +/-1.6",
+          "Beam 3.7x0.35x0.45 at y3.35",
+          "Gate Field 2.9x3.05x0.06",
+          "3x Hazard Stripe 2.8x0.02x0.14 at z1.2/1.62/2.04",
+          "Gate Light and Spawn Point at local (0,0,1.9)"
+        ],
+        "collider": "none (decorative; walls beside the gate carry colliders)",
+        "notes": "Art spec: 4 m frame with 3 m opening, sliding door, orange lamp. Current is a 3.2 m opening with a static field, no sliding door. Close enough for gameplay."
+      },
+      "pillars": {
+        "count": 4,
+        "positions": [[7.4, 0.0, 7.4], [-7.4, 0.0, 7.4], [-7.4, 0.0, -7.4], [7.4, 0.0, -7.4]],
+        "parts": [
+          "Base 2.4x0.4x2.4 at y0.2",
+          "Column cylinder r0.82 h3.9 at y2.15",
+          "Cap 2.0x0.35x2.0 at y4.2",
+          "3x Cyan Band r0.85 h0.05 at y1.05/2.10/3.15",
+          "Pillar Light"
+        ],
+        "height": 4.375,
+        "collider": "Base BoxCollider, Column CapsuleCollider r0.82 h3.9, Cap BoxCollider",
+        "gameplayRadius": 1.15,
+        "notes": "Art spec: 2x2x3 at (+/-7,+/-7), cyan slots, cracked corners. Current height 4.375 (+46%), base 2.4 (+20%), positions 7.4 vs 7.0."
+      },
+      "reactorCore": {
+        "name": "Reactor Core",
+        "position": [0.0, 0.0, 21.5],
+        "parts": [
+          "Base cylinder r3.4 h1.0 at y0.5",
+          "Core cylinder r1.5 h12.0 at y7.0",
+          "5x Ring cylinder r2.7 h0.22 at y1.8..12.6",
+          "4x Strut cylinder r0.18 h14 at radius 3.05",
+          "Cap cylinder r3.2 h0.6 at y13.2; Cap Glow r1.5 h0.15",
+          "Reactor Light at (0,7,-2.5), range 34"
+        ],
+        "collider": "none",
+        "notes": "Art spec: 6 m glowing sphere with 3 rotating rings at (0,19). Current is a 12 m tall column at (0,21.5) with a 6.8 m base and 5 rings."
+      },
+      "reactorWall": {
+        "position": [0.0, 3.1, 14.55],
+        "size": [11.5, 5.4, 0.18],
+        "parts": "4x Wall Line, Frame L/R, Wall Core disc r1.05",
+        "notes": "Inside the arena north side; not in the art spec's piece list but part of the current look."
+      },
+      "props": {
+        "crates": {
+          "count": 6,
+          "sizes": "1.2 for the 4 corner crates, 1.0 for the 2 mid crates",
+          "positions": [[11.8, 0.6, 10.4], [-11.8, 0.6, 10.4], [12.2, 0.6, -9.8], [-12.2, 0.6, -9.8], [11.2, 0.5, 2.2], [-11.2, 0.5, -2.2]],
+          "collider": "BoxCollider per crate",
+          "notes": "Art spec: 1x1x1 bevelled crate with corner braces and one cyan strip. Current is a plain box + strip."
+        },
+        "pipes": {
+          "count": 4,
+          "positions": "x +/-13.6, y2.1 and y2.55, along Z, length 12",
+          "radii": [0.18, 0.1],
+          "collider": "none",
+          "notes": "Art spec: 4 m pipe run with two flanges and an elbow. Current is a 12 m plain cylinder pair per side."
+        },
+        "consoles": {
+          "count": 2,
+          "positions": [[7.8, 0.9, 12.4], [-7.8, 0.9, 12.4]],
+          "size": [2.0, 1.8, 0.8],
+          "screen": "1.5x0.62x0.04 at z-0.42",
+          "collider": "BoxCollider",
+          "notes": "Art spec: 1.2x0.7x1.1 slanted desk with cyan screen. Current is a 2.0x1.8x0.8 box."
+        },
+        "pylons": {
+          "count": 8,
+          "radius": 14.9,
+          "parts": "Pylon Base cylinder r0.3 h0.9, Pylon Light r0.22 h0.12",
+          "collider": "none"
+        },
+        "missingFromCurrent": ["Cable coil", "Pipe elbow", "Crate corner braces"],
+        "notes": "Props are placed against the walls only; no props in the fight space."
+      }
+    }
+  },
+  "sockets": {
+    "specToCurrent": {
+      "Muzzle (turret)": "TurretEnemy/Visual/Head/Barrel Tip (empty at head-local (0,0,0.7); scripts use _barrelTip)",
+      "Muzzle (Core Warden)": "missing; burst starts at CoreWarden/Visual/Chest (0,2.7,0.72)",
+      "HitPoint (enemies)": "missing as a child; collider centre is used (drone 0.92, turret 0.85, shield bot 1.02, warden 2.0)",
+      "WeaponSocket (player)": "Player/Visual/Torso/Arm R/Hand R (mesh, local (0,-0.47,0) under Arm R)",
+      "WrenchTip": "Player/Visual/Torso/Arm R/Wrench/Wrench Tip (mesh, local (0,0,0.54) under Wrench)",
+      "ShieldSocket (player)": "Player/Shield Bubble (empty parent at local (0,0.95,0); bubble meshes are children)"
+    },
+    "currentScriptReferences": {
+      "TurretEnemy._barrelTip": "Barrel Tip",
+      "TurretEnemy._head": "Head",
+      "ShieldBot._shield": "Shield",
+      "CoreWarden._chest": "Chest",
+      "CoreWarden._armL/_armR": "Arm L / Arm R",
+      "PlayerVisuals._wrench": "Wrench",
+      "PlayerVisuals._armR": "Arm R",
+      "PlayerEffects bubble": "Shield Bubble"
+    },
+    "rule": "Keep the current names above unless the art scripts deliberately rename and the code is updated in the same change. The art spec's exact names can be added as extra empty children (Muzzle, HitPoint, WeaponSocket, WrenchTip, ShieldSocket) without breaking scripts."
+  },
+  "differences": [
+    { "object": "Player", "spec": "1.60 m height, 5000 tris", "current": "main shell 1.71 m (+6.9%), antenna tip 1.95 m, 1.8 m CharacterController", "action": "Model at 1.6 m appearance; keep collider 1.8 m." },
+    { "object": "Player wrench", "spec": "0.90 m long, 0.65 m handle, C jaw", "current": "0.60 m from grip to tip (-33%)", "action": "Build 0.9 m; keep grip pivot and +Z direction." },
+    { "object": "First-person arm/wrench", "spec": "separate model, FOV 60, hand at (0.28,-0.30,0.50)", "current": "same TP wrench, arm pivot (0.47,-0.30,0.27), scale 0.48, FOV 80", "action": "New FP model; add view-model camera/layer or keep same-camera pose and retune." },
+    { "object": "Spark drone", "spec": "0.8 m, body 0.55, 1500 tris", "current": "body 0.68 (+24%), collider 1.04 tall (+30%)", "action": "Model 0.8 m; keep collider 0.52 radius / 0.92 centre." },
+    { "object": "Turret", "spec": "1.4 m, Muzzle (0,1.18,0.86), 2000 tris", "current": "1.33 m (-5%), Barrel Tip (0,1.15,0.70)", "action": "Model 1.4 m; add Muzzle empty at the barrel end." },
+    { "object": "Shield bot", "spec": "2.0 m, 4000 tris, arms + rear battery weak point", "current": "2.10 m (+5%), no arms, no rear battery", "action": "Model 2.0 m; add arms and rear cell." },
+    { "object": "Core Warden", "spec": "4.0 m, 12000 tris, Muzzle", "current": "4.45 m (+11%), no Muzzle", "action": "Model 4.0 m; add Muzzle at the chest/burst origin." },
+    { "object": "Pickup shield", "spec": "0.50x0.50x0.10 hexagon", "current": "0.92 diameter, 0.21 thick (+84%)", "action": "Model 0.5 hexagon; keep centre pivot and spin." },
+    { "object": "Pickup stun grenade", "spec": "0.20x0.20x0.40 canister, 0.12 ring", "current": "0.40 diameter, 0.66 tall, 1.04 ring", "action": "Model 0.2x0.2x0.4; keep centre pivot." },
+    { "object": "Pickup buffer", "spec": "0.28x0.28x0.42", "current": "0.66x0.80x0.30", "action": "Model 0.28x0.28x0.42; keep centre pivot." },
+    { "object": "Health cell", "spec": "0.50 tall, 300 tris", "current": "0.60 tall (+20%)", "action": "Model 0.5 tall; keep ground pivot and spin." },
+    { "object": "Shield bubble", "spec": "2.0 m icosphere, 320 tris", "current": "1.68 m outer (-16%)", "action": "Model 2.0 m; keep centre pivot at y0.95." },
+    { "object": "Thrown grenade", "spec": "same 0.2x0.2x0.4 canister", "current": "0.34 sphere", "action": "Reuse the stun pickup mesh." },
+    { "object": "Arena walls", "spec": "north 3.0, east/west 2.0, south 0.8", "current": "north 6.2 (+107%), east/west 3.7 (+85%), south 1.35 (+69%)", "action": "Decide: keep current gameplay/camera look or lower to spec; model to the chosen height." },
+    { "object": "Pillars", "spec": "2x2x3 at (+/-7,+/-7)", "current": "height 4.375 (+46%), base 2.4, positions +/-7.4", "action": "Model to current bounds or approve lowering to 3 m." },
+    { "object": "Reactor core", "spec": "6 m sphere + 3 rings at (0,19)", "current": "12 m column at (0,21.5), 6.8 m base, 5 rings", "action": "Model to current scale or approve the spec's sphere." },
+    { "object": "Props", "spec": "crate 1x1x1, pipe run 4 m, console 1.2x0.7x1.1, cable coil", "current": "crate 1.2/1.0, pipes 12 m, console 2.0x1.8x0.8, no cable coil", "action": "Model spec props; place along walls only." },
+    { "object": "Floor", "spec": "0.5 m slab, grooves every 2 m, cyan centre-to-gate lines", "current": "flat one-sided octagon mesh + 1 m box collider, grid texture, border/centre rings", "action": "Model a 0.5 m slab with grooves; keep the box collider." },
+    { "object": "Enemy rigs", "spec": "armature, rigid skinning, named clips with events", "current": "no armature; procedural transforms only", "action": "Add rigs/clips in Blender; add AnimationDriver per character." },
+    { "object": "Materials", "spec": "15 named URP materials", "current": "different names/colours, some unlit HDR pickup materials", "action": "Create spec materials in Unity and remap by name on import." }
+  ],
+  "notes": [
+    "No prefab assets exist for gameplay objects. The scene is assembled by GameBootstrap at runtime. 'Prefab variant' swaps in the art spec will need a different integration approach: instantiate the FBX prefab as a child named Visual under the existing root, disable the primitive renderers, and keep the collider/scripts.",
+    "All enemies and pickups use trigger colliders or distance checks; the player uses a CharacterController. Never add MeshColliders.",
+    "Player attack reach is 2.1 m, 120 degree arc; enemy radii and heights come from EnemyStats. Keep gameplay sizes unchanged.",
+    "The current first-person view uses the same body object with renderer masking, not a separate view-model camera. If the FP model is built as specified, add a dedicated view-model camera/layer or parent the FP rig to the camera and keep the world camera at FOV 80.",
+    "Current arena lighting differs from the art spec (directional intensity 1.9 vs 0.6, extra fill/rim point lights). Lighting will be tuned after the models are in, not in Blender."
+  ]
+}

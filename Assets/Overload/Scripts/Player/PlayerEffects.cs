@@ -25,6 +25,9 @@ namespace Overload
         public float BufferFraction => BufferActive ? Mathf.Clamp01(BufferRemaining / BufferDuration) : 0f;
         public float SpeedMultiplier => BufferActive ? BufferMultiplier : 1f;
         public float AttackSpeedMultiplier => BufferActive ? BufferMultiplier : 1f;
+        public bool IsAimingGrenade => _aimingGrenade;
+        public bool GrenadePreviewVisible => _grenadePreview != null && _grenadePreview.Visible;
+        public Vector3 AimedGrenadeTarget => _aimedGrenadeTarget;
 
         public event Action Changed;
 
@@ -48,6 +51,9 @@ namespace Overload
         private MaterialPropertyBlock _mpb;
         private MeshRenderer _bufferAuraRenderer;
         private Light _bufferLight;
+        private GrenadePreview _grenadePreview;
+        private bool _aimingGrenade;
+        private Vector3 _aimedGrenadeTarget;
 
         public void Initialize(GameContext ctx, PlayerController player)
         {
@@ -58,6 +64,11 @@ namespace Overload
             _feel = ctx.Feel;
             _rig = ctx.CameraRig;
             BuildBubble();
+            if (_grenadePreview == null)
+            {
+                _grenadePreview = gameObject.AddComponent<GrenadePreview>();
+                _grenadePreview.Initialize(ctx.Materials.Additive);
+            }
         }
 
         private void BuildBubble()
@@ -132,6 +143,7 @@ namespace Overload
 
         public void ResetEffects()
         {
+            CancelGrenadePreview();
             Shield = 0f;
             _shieldUntil = 0f;
             Grenades = 0;
@@ -241,8 +253,10 @@ namespace Overload
             }
 
             GameManager game = _ctx.Game;
-            if (game == null || game.State != GameState.Playing)
+            if (game == null || game.State != GameState.Playing || Time.timeScale <= 0f)
             {
+                // Paused or frozen by an on-screen tip: ignore input so dismissal keys never throw.
+                CancelGrenadePreview();
                 UpdateBubble();
                 UpdateBufferVisual();
                 return;
@@ -267,24 +281,108 @@ namespace Overload
                 NotifyIfChanged();
             }
 
-            Keyboard keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.gKey.wasPressedThisFrame && Grenades > 0 && !_player.IsDashing)
-            {
-                TryThrowGrenade();
-            }
+            UpdateGrenadeInput();
 
             UpdateBubble();
             UpdateBufferVisual();
             NotifyIfChanged();
         }
 
-        public bool TryThrowGrenade()
+        // ------------------------------------------------------------------ stun grenade
+        private void UpdateGrenadeInput()
         {
-            if (Grenades <= 0 || _ctx == null || _ctx.Game == null || _ctx.Game.State != GameState.Playing)
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null)
             {
-                return false;
+                CancelGrenadePreview();
+                return;
             }
 
+            bool pressed = keyboard.gKey.wasPressedThisFrame;
+            bool held = keyboard.gKey.isPressed;
+            bool released = keyboard.gKey.wasReleasedThisFrame;
+
+            if (pressed && Grenades > 0 && !_player.IsDashing)
+            {
+                if (_player.IsFirstPerson)
+                {
+                    BeginGrenadeAim();
+                    if (released)
+                    {
+                        // Press and release landed in the same frame: still throw where shown.
+                        ReleaseGrenadeAim();
+                    }
+                }
+                else
+                {
+                    TryThrowGrenade();
+                }
+                return;
+            }
+
+            if (!_aimingGrenade)
+            {
+                return;
+            }
+
+            if (Grenades <= 0 || !_player.IsFirstPerson || _player.IsDashing)
+            {
+                CancelGrenadePreview();
+                return;
+            }
+
+            if (held)
+            {
+                _aimedGrenadeTarget = ComputeGrenadeTarget();
+                if (_grenadePreview != null)
+                {
+                    _grenadePreview.Show(ComputeGrenadeStart(), _aimedGrenadeTarget);
+                }
+                return;
+            }
+
+            if (released)
+            {
+                ReleaseGrenadeAim();
+                return;
+            }
+
+            CancelGrenadePreview();
+        }
+
+        private void BeginGrenadeAim()
+        {
+            _aimingGrenade = true;
+            _aimedGrenadeTarget = ComputeGrenadeTarget();
+            if (_grenadePreview != null)
+            {
+                _grenadePreview.Show(ComputeGrenadeStart(), _aimedGrenadeTarget);
+            }
+        }
+
+        private void ReleaseGrenadeAim()
+        {
+            Vector3 target = _aimedGrenadeTarget;
+            CancelGrenadePreview();
+            ThrowGrenade(target);
+        }
+
+        private void CancelGrenadePreview()
+        {
+            _aimingGrenade = false;
+            if (_grenadePreview != null)
+            {
+                _grenadePreview.Hide();
+            }
+        }
+
+        private Vector3 ComputeGrenadeStart()
+        {
+            return transform.position + Vector3.up * 1.2f + transform.forward * 0.45f;
+        }
+
+        private Vector3 ComputeGrenadeTarget()
+        {
             Vector3 target = _rig != null
                 ? _rig.AimPointFromCursor(GameConfig.GrenadeRange)
                 : _player.AimPoint;
@@ -295,9 +393,22 @@ namespace Overload
             {
                 delta = delta.normalized * GameConfig.GrenadeRange;
             }
-            target = origin + delta;
+            return origin + delta;
+        }
 
-            Vector3 start = transform.position + Vector3.up * 1.2f + transform.forward * 0.45f;
+        public bool TryThrowGrenade()
+        {
+            return ThrowGrenade(ComputeGrenadeTarget());
+        }
+
+        private bool ThrowGrenade(Vector3 target)
+        {
+            if (Grenades <= 0 || _ctx == null || _ctx.Game == null || _ctx.Game.State != GameState.Playing)
+            {
+                return false;
+            }
+
+            Vector3 start = ComputeGrenadeStart();
             StunGrenade.Throw(start, target, _ctx, _player);
             Grenades = Mathf.Max(0, Grenades - 1);
             if (_audio != null)

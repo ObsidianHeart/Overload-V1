@@ -58,7 +58,8 @@ namespace Overload
             _definition = GameContent.Waves[_wave - 1];
             _queue.Clear();
             _phase = Phase.Spawning;
-            _spawnTimer = _definition.bossWave ? 1.2f : 0.55f;
+            // Add 3-4s ready delay before wave-1 first spawn; boss wave still uses 1.2s.
+            _spawnTimer = _definition.bossWave ? 1.2f : (wave == 1 ? 3.5f : 0.55f);
             _gateCursor = UnityEngine.Random.Range(0, 4);
             _gateWarned = false;
             _bossSpawned = false;

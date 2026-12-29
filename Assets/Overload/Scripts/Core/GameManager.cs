@@ -41,6 +41,10 @@ namespace Overload
         private GameState _menuBackState = GameState.Title;
         private bool _lowHealthWarned;
         private Coroutine _waveFlow;
+        private bool _tipPause;
+
+        /// <summary>True while gameplay is frozen because a contextual tip is on screen.</summary>
+        public bool TipPaused => _tipPause;
 
         public void Initialize(GameContext ctx, GameUI ui, WaveSpawner spawner)
         {
@@ -118,6 +122,7 @@ namespace Overload
             }
             _ctx.Audio.Play(SfxId.ChargeFull, 0.85f, 1f);
             _ui.Danger("SHOCKWAVE READY — RMB", 1.4f, GameColors.Cyan);
+            _ui.NotifyShockwaveReady();
         }
 
         // ------------------------------------------------------------------ state
@@ -208,6 +213,7 @@ namespace Overload
             _runTime = 0f;
             _enemiesDefeated = 0;
             _lowHealthWarned = false;
+            _tipPause = false;
             CurrentWave = 1;
             ClearTime = 0f;
             NewBest = false;
@@ -222,6 +228,7 @@ namespace Overload
             _ui.SetEnemyCount(0);
 
             SetState(GameState.Playing);
+            _ui.BeginRunTips();
             _spawner.Begin(1);
         }
 
@@ -248,6 +255,43 @@ namespace Overload
             SetState(GameState.Playing);
         }
 
+        /// <summary>
+        /// Freezes gameplay while a contextual tip is on screen. The run stays in the Playing state;
+        /// the cursor is released so the tip's check box can be clicked.
+        /// </summary>
+        public void SetTipPause(bool on)
+        {
+            if (_tipPause == on)
+            {
+                return;
+            }
+            _tipPause = on;
+            if (State == GameState.Playing)
+            {
+                ApplyTimeScale();
+                _ctx.CameraRig.ApplyCursor(!on);
+            }
+        }
+
+        private void ApplyTimeScale()
+        {
+            bool keepFrozen = State == GameState.Paused ||
+                              ((State == GameState.Controls || State == GameState.Settings) &&
+                               _menuBackState == GameState.Paused);
+            if (State == GameState.Playing)
+            {
+                Time.timeScale = _tipPause ? 0f : 1f;
+            }
+            else if (keepFrozen)
+            {
+                Time.timeScale = 0f;
+            }
+            else if (State != GameState.Victory)
+            {
+                Time.timeScale = 1f;
+            }
+        }
+
         public void QuitToTitle()
         {
             ShowTitle();
@@ -265,6 +309,7 @@ namespace Overload
             _ctx.Pool.ClearAllProjectiles();
             _ctx.Pickups?.ClearAll();
             _player.Effects?.ResetEffects();
+            _ctx.Fx.ClearAll();
             _ctx.Feel.HurtFlash(40f);
             _ctx.Feel.FlashScreen(GameColors.Red, 0.5f);
             _ctx.Feel.Shake(0.9f);
@@ -289,6 +334,7 @@ namespace Overload
             _ctx.Pool.ClearAllProjectiles();
             ClearPickups();
             _ctx.Pickups?.ClearAll();
+            _ctx.Fx.ClearAll();
 
             ClearTime = _runTime;
             float previousBest = PlayerPrefs.GetFloat(BestTimeKey, -1f);
@@ -337,19 +383,21 @@ namespace Overload
         private void SetState(GameState state)
         {
             State = state;
-            bool keepFrozen = state == GameState.Paused ||
-                              ((state == GameState.Controls || state == GameState.Settings) &&
-                               _menuBackState == GameState.Paused);
-            if (keepFrozen)
+            if (state == GameState.Title || state == GameState.GameOver || state == GameState.Victory)
             {
-                Time.timeScale = 0f;
+                _tipPause = false;
             }
-            else if (state != GameState.Victory)
+            if (state != GameState.Victory)
             {
-                Time.timeScale = 1f;
+                ApplyTimeScale();
             }
 
-            _ctx.CameraRig.ApplyCursor(state == GameState.Playing);
+            if (state == GameState.Title && _player != null && _player.Visuals != null)
+            {
+                _player.Visuals.HideViewmodel();
+            }
+
+            _ctx.CameraRig.ApplyCursor(state == GameState.Playing && !_tipPause);
             _ui.ShowScreen(state);
         }
 
@@ -416,7 +464,14 @@ namespace Overload
             _ctx.Audio.Play(SfxId.WaveStart, 0.6f, 0.85f);
             _ctx.Arena.SetAlarm(false);
 
-            HealthPickup.Create(new Vector3(0f, 0f, 4.2f), _ctx.Materials, _ctx.Fx, _ctx.Audio, _player);
+            // Restore player health on wave clear (substantial heal).
+            if (_player != null && _player.Health != null && _player.Health.Health != null)
+            {
+                float healAmount = GameConfig.WaveHealAmount;
+                _player.Health.Health.Heal(healAmount);
+            }
+
+            HealthPickup.Create(new Vector3(0f, 0f, 4.2f), _ctx.Materials, _ctx.Fx, _ctx.Audio, _player, _ui);
 
             if (_waveFlow != null)
             {

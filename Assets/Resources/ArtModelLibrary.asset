@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 75704036806695841b3052e5fbd9d39d, type: 3}
+  m_Name: ArtModelLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::Overload.ArtModelLibrary
+  models:
+  - id: Player
+    prefab: {fileID: 919132149155446097, guid: 74ad6bc96773412499c4cfec739b801e, type: 3}
+    controller: {fileID: 9100000, guid: d2a0d92004ca09f4e976df50f44ab05c, type: 2}
+  - id: PlayerFP
+    prefab: {fileID: 919132149155446097, guid: 62b84297839d89041ac4d7dabd975eae, type: 3}
+    controller: {fileID: 9100000, guid: 8310f75e298f54c419be2a1f8832d6a3, type: 2}

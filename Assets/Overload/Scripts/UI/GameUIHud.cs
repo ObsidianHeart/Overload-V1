@@ -21,6 +21,7 @@ namespace Overload
         private float _hpShown01 = 1f;
         private float _hpTrail01 = 1f;
         private float _hpTrailDelay = 0f;
+        private RectTransform _hpPanel;
 
         // Shockwave charge (bottom-centre, 480 x 16, 10 segments).
         private Image _chargeGlow;
@@ -120,6 +121,7 @@ namespace Overload
             BuildBossBar();
             BuildDanger();
             BuildHints();
+            BuildTips();
             BuildAnnouncement();
             BuildFirstPersonOverlay();
         }
@@ -128,6 +130,7 @@ namespace Overload
         {
             RectTransform panel = CreatePanel(_hudSafe, "Health Panel", new Vector2(0f, 0f), new Vector2(0f, 0f),
                 Vector2.zero, new Vector2(520f, 96f), 0.70f, out _hpBorder);
+            _hpPanel = panel;
 
             Text label = CreateText(panel, "Label", "HULL INTEGRITY", UiTheme.LabelSize, UiTheme.TextSecondary,
                 TextAnchor.MiddleLeft, UiFonts.Hud);
@@ -342,7 +345,7 @@ namespace Overload
         private void BuildHints()
         {
             _hintsRow = CreateRect("Control Hints", _hudSafe);
-            Place(_hintsRow, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 66f), new Vector2(680f, 40f));
+            Place(_hintsRow, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 66f), new Vector2(820f, 56f));
 
             string[][] groups =
             {
@@ -354,21 +357,29 @@ namespace Overload
                 new[] { "V" },
                 new[] { "ESC" }
             };
-            const float height = 40f;
-            const int fontSize = 20;
+            string[] labels = { "Move", "Strike", "Shockwave", "Dash", "Throw", "View", "Pause" };
+            
+            const float height = 46f;
+            const int fontSize = 24;
+            const int labelSize = 20;
             const float keyGap = 4f;
-            const float groupGap = 14f;
+            const float groupGap = 18f;
+            const float labelGap = 6f;
+            
+            // Calculate total width with labels.
             float total = 0f;
             for (int g = 0; g < groups.Length; g++)
             {
+                float groupWidth = 0f;
                 for (int k = 0; k < groups[g].Length; k++)
                 {
-                    total += KeycapWidth(groups[g][k], height, fontSize);
+                    groupWidth += KeycapWidth(groups[g][k], height, fontSize);
                     if (k < groups[g].Length - 1)
                     {
-                        total += keyGap;
+                        groupWidth += keyGap;
                     }
                 }
+                total += groupWidth;
                 if (g < groups.Length - 1)
                 {
                     total += groupGap;
@@ -378,14 +389,33 @@ namespace Overload
             float x = -total * 0.5f;
             for (int g = 0; g < groups.Length; g++)
             {
+                float groupWidth = 0f;
+                for (int k = 0; k < groups[g].Length; k++)
+                {
+                    groupWidth += KeycapWidth(groups[g][k], height, fontSize);
+                    if (k < groups[g].Length - 1)
+                    {
+                        groupWidth += keyGap;
+                    }
+                }
+                
+                float groupStartX = x;
                 for (int k = 0; k < groups[g].Length; k++)
                 {
                     string key = groups[g][k];
                     float width = KeycapWidth(key, height, fontSize);
-                    CreateKeycap(_hintsRow, key, new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), new Vector2(x, 0f),
+                    CreateKeycap(_hintsRow, key, new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), new Vector2(x, 4f),
                         fontSize, height);
                     x += width + keyGap;
                 }
+                
+                // Add label below the key group.
+                Text label = CreateText(_hintsRow, labels[g] + " Label", labels[g], labelSize, 
+                    UiTheme.TextSecondary, TextAnchor.MiddleCenter, UiFonts.Hud);
+                Place(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), 
+                    new Vector2(groupStartX + groupWidth * 0.5f - keyGap * 0.5f, -16f),
+                    new Vector2(groupWidth + 20f, 20f));
+                
                 x += groupGap - keyGap;
             }
             _hintsRow.gameObject.SetActive(false);
@@ -437,6 +467,18 @@ namespace Overload
 
         private void BuildFirstPersonOverlay()
         {
+            // Off-screen enemy arrows on a 260 px ring, drawn BEFORE HUD safe area so they go behind hints.
+            RectTransform arrowRoot = CreateRect("Enemy Arrows", _hudRoot.transform);
+            Stretch(arrowRoot);
+            for (int i = 0; i < MaxEnemyArrows; i++)
+            {
+                Image arrow = CreateImage(arrowRoot, "Enemy Arrow " + i, UiTheme.Orange, UiSprites.Arrow);
+                Place(arrow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero,
+                    new Vector2(36f, 36f));
+                arrow.gameObject.SetActive(false);
+                _enemyArrows[i] = arrow;
+            }
+
             // Reticle: 28 px ring + 6 px dot, white at 80% with dark 1 px outlines.
             _crosshairRoot = CreateRect("Crosshair", _hudRoot.transform).gameObject;
             RectTransform crossRect = (RectTransform)_crosshairRoot.transform;
@@ -475,17 +517,6 @@ namespace Overload
             }
             _hitMarkerRoot.SetActive(false);
 
-            // Off-screen enemy arrows on a 260 px ring around screen centre (pooled).
-            RectTransform arrowRoot = CreateRect("Enemy Arrows", _hudRoot.transform);
-            Stretch(arrowRoot);
-            for (int i = 0; i < MaxEnemyArrows; i++)
-            {
-                Image arrow = CreateImage(arrowRoot, "Enemy Arrow " + i, UiTheme.Orange, UiSprites.Arrow);
-                Place(arrow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero,
-                    new Vector2(36f, 36f));
-                arrow.gameObject.SetActive(false);
-                _enemyArrows[i] = arrow;
-            }
             _crosshairRoot.SetActive(false);
         }
 
@@ -503,6 +534,8 @@ namespace Overload
             _hudSafeWidth = safeWidth;
             // On narrower aspect ratios (16:10, 4:3) nudge the bottom-centre column right so the
             // charge bar, hints row and danger line never run under the health panel.
+            // Updated HintsRowHalfWidth for wider hints with labels.
+            const float HintsRowHalfWidth = 410f;
             float shift = Mathf.Max(0f, 530f + HintsRowHalfWidth - safeWidth * 0.5f);
             if (_chargeRect != null)
             {
@@ -527,6 +560,23 @@ namespace Overload
             }
 
             UpdateSafeLayout();
+            // First person: shrink the lower HUD clutter (hull panel + charge bar) and drop the
+            // transient key-hint bar so the lower view stays clear. Third person is unchanged.
+            bool fp = _shownState == GameState.Playing && _ctx.CameraRig != null &&
+                _ctx.CameraRig.IsFirstPerson;
+            float fpScale = fp ? 0.65f : 1f;
+            if (_hpPanel != null && _hpPanel.localScale.x != fpScale)
+            {
+                _hpPanel.localScale = Vector3.one * fpScale;
+            }
+            if (_chargeRect != null && _chargeRect.localScale.x != fpScale)
+            {
+                _chargeRect.localScale = Vector3.one * fpScale;
+            }
+            if (_hintsRow != null && _hintsRow.gameObject.activeInHierarchy)
+            {
+                _hintsRow.gameObject.SetActive(false);
+            }
             _hudGroup.alpha = Mathf.MoveTowards(_hudGroup.alpha, _hudTargetAlpha, dt / UiTheme.PanelFade);
 
             // Health: fill eases toward target, pale trail waits 0.6 s then drains.
@@ -590,6 +640,7 @@ namespace Overload
             UpdateDanger(dt);
             UpdateAnnouncement(dt);
             UpdateHints();
+            UpdateTips(dt);
             UpdateFirstPersonOverlay();
         }
 
@@ -761,6 +812,12 @@ namespace Overload
         {
             if (_announceTimer <= 0f)
             {
+                return;
+            }
+            // Hold the wave banner while a contextual tip is on screen so it never covers the tip.
+            if (_tipCurrentId != null || _tipQueue.Count > 0)
+            {
+                _announceGroup.alpha = 0f;
                 return;
             }
             _announceTimer -= dt;

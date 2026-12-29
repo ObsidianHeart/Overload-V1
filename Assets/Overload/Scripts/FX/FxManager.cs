@@ -111,6 +111,34 @@ namespace Overload
             }
         }
 
+        /// <summary>
+        /// Returns all active FX (cubes, rings, beams) to their pools immediately. Called when
+        /// showing Game Over or Victory screens to clear transient death/combat FX.
+        /// </summary>
+        public void ClearAll()
+        {
+            for (int i = _cubes.Count - 1; i >= 0; i--)
+            {
+                FxCube cube = _cubes[i];
+                _cubes.RemoveAt(i);
+                _cubePool.Release(cube);
+            }
+
+            for (int i = _rings.Count - 1; i >= 0; i--)
+            {
+                FxRing ring = _rings[i];
+                _rings.RemoveAt(i);
+                _ringPool.Release(ring);
+            }
+
+            for (int i = _beams.Count - 1; i >= 0; i--)
+            {
+                FxBeam beam = _beams[i];
+                _beams.RemoveAt(i);
+                _beamPool.Release(beam);
+            }
+        }
+
         public void HitSparks(Vector3 position, Color color, int count)
         {
             count = Mathf.Min(count, 6);
@@ -158,106 +186,107 @@ namespace Overload
         public void Shockwave(Vector3 position, float radius, Color color)
         {
             WorldRing(position, radius, 0.34f, color, 0.22f);
-            WorldRing(position, radius * 0.62f, 0.26f, Color.white, 0.13f);
-            for (int i = 0; i < 12; i++)
-            {
-                Vector3 velocity = Random.insideUnitSphere * 7f + Vector3.up * 2f;
-                SpawnCube(position + Vector3.up * 0.4f, velocity, color, Random.Range(0.045f, 0.11f),
-                    Random.Range(0.28f, 0.55f), -10f);
-            }
         }
 
         public void SpawnFlash(Vector3 position, Color color)
         {
-            WorldRing(position, 1.8f, 0.4f, color, 0.14f);
-            Beam(position, position + Vector3.up * 4.5f, 0.4f, color, 0.45f);
-            for (int i = 0; i < 6; i++)
-            {
-                Vector3 velocity = Random.insideUnitSphere * 3.5f + Vector3.up * 3.5f;
-                SpawnCube(position, velocity, color, Random.Range(0.045f, 0.1f), Random.Range(0.25f, 0.5f), -10f);
-            }
+            WorldRing(position, 1.4f, 0.28f, color, 0.14f);
         }
 
-        public void WarningRing(Transform follow, float radius, float duration, Color color)
+        public void WarningRing(Transform parent, float radius, float duration, Color color, float width = 0.12f)
         {
             if (_rings.Count >= MaxRings)
             {
-                ReleaseRing(0);
+                return;
             }
             FxRing ring = _ringPool.Get();
-            ring.InitFollow(follow, radius, duration, color, 0.09f, 360f);
+            ring.InitFollow(parent, radius, duration, color, width, 360f);
             _rings.Add(ring);
         }
 
-        public void WarningLine(Transform follow, Vector3 target, float duration, float width)
-        {
-            if (_beams.Count >= MaxBeams)
-            {
-                ReleaseBeam(0);
-            }
-            FxBeam beam = _beamPool.Get();
-            beam.InitFollow(follow, target, duration, GameColors.Orange, width);
-            _beams.Add(beam);
-        }
-
-        public void SlashArc(Transform follow, float radius, Color color)
+        public void WarningRingAt(Vector3 position, float radius, float duration, Color color, float width = 0.12f)
         {
             if (_rings.Count >= MaxRings)
             {
-                ReleaseRing(0);
+                return;
             }
             FxRing ring = _ringPool.Get();
-            ring.InitArc(follow, radius, 0.16f, color, 0.1f);
+            ring.InitWorld(position, Vector3.forward, radius, duration, color, width, 360f);
             _rings.Add(ring);
         }
 
-        public void Beam(Vector3 start, Vector3 end, float duration, Color color, float width)
+        public void WarningLine(Vector3 start, Vector3 end, float duration, Color color, float width = 0.12f)
         {
             if (_beams.Count >= MaxBeams)
             {
-                ReleaseBeam(0);
+                return;
             }
             FxBeam beam = _beamPool.Get();
             beam.InitWorld(start, end, duration, color, width);
             _beams.Add(beam);
         }
 
-        private void WorldRing(Vector3 center, float radius, float duration, Color color, float width)
+        /// <summary>Line from a moving follow target to a fixed world point (enemy telegraphs).</summary>
+        public void WarningLine(Transform follow, Vector3 target, float duration, float width)
+        {
+            if (_beams.Count >= MaxBeams)
+            {
+                return;
+            }
+            FxBeam beam = _beamPool.Get();
+            beam.InitFollow(follow, target, duration, GameColors.Orange, width);
+            _beams.Add(beam);
+        }
+
+        public void SlashArc(Transform parent, float radius, float duration, Color color, float width = 0.12f)
         {
             if (_rings.Count >= MaxRings)
             {
-                ReleaseRing(0);
+                return;
             }
             FxRing ring = _ringPool.Get();
-            ring.InitWorld(center, radius, duration, color, width, 360f);
+            ring.InitArc(parent, radius, duration, color, width);
             _rings.Add(ring);
         }
 
-        private void ReleaseRing(int index)
+        /// <summary>Default melee slash arc (0.16 s, 0.1 width).</summary>
+        public void SlashArc(Transform follow, float radius, Color color)
         {
-            FxRing ring = _rings[index];
-            _rings.RemoveAt(index);
-            _ringPool.Release(ring);
+            SlashArc(follow, radius, 0.16f, color, 0.1f);
         }
 
-        private void ReleaseBeam(int index)
+        public void Beam(Transform parent, Vector3 target, float duration, Color color, float width)
         {
-            FxBeam beam = _beams[index];
-            _beams.RemoveAt(index);
-            _beamPool.Release(beam);
+            if (_beams.Count >= MaxBeams)
+            {
+                return;
+            }
+            FxBeam beam = _beamPool.Get();
+            beam.InitFollow(parent, target, duration, color, width);
+            _beams.Add(beam);
         }
 
-        private void SpawnCube(Vector3 position, Vector3 velocity, Color color, float size, float life, float gravity)
+        private void SpawnCube(Vector3 position, Vector3 velocity, Color color, float size, float lifetime,
+            float gravity)
         {
             if (_cubes.Count >= MaxCubes)
             {
-                FxCube oldest = _cubes[0];
-                _cubes.RemoveAt(0);
-                _cubePool.Release(oldest);
+                return;
             }
             FxCube cube = _cubePool.Get();
-            cube.Init(position, velocity, color, size, life, gravity);
+            cube.Init(position, velocity, color, size, lifetime, gravity);
             _cubes.Add(cube);
+        }
+
+        private void WorldRing(Vector3 position, float radius, float duration, Color color, float width)
+        {
+            if (_rings.Count >= MaxRings)
+            {
+                return;
+            }
+            FxRing ring = _ringPool.Get();
+            ring.InitWorld(position, Vector3.forward, radius, duration, color, width, 360f);
+            _rings.Add(ring);
         }
     }
 
@@ -266,11 +295,10 @@ namespace Overload
         private MeshRenderer _renderer;
         private MaterialPropertyBlock _mpb;
         private Vector3 _velocity;
-        private Color _color;
-        private float _size;
-        private float _life;
-        private float _maxLife;
         private float _gravity;
+        private float _life;
+        private float _duration;
+        private Color _color;
 
         public void Setup(MeshRenderer renderer)
         {
@@ -278,20 +306,18 @@ namespace Overload
             _mpb = new MaterialPropertyBlock();
         }
 
-        public void Init(Vector3 position, Vector3 velocity, Color color, float size, float life, float gravity)
+        public void Init(Vector3 position, Vector3 velocity, Color color, float size, float duration, float gravity)
         {
             transform.position = position;
             transform.localScale = Vector3.one * size;
+            transform.rotation = Random.rotation;
             _velocity = velocity;
-            _color = color;
-            _size = size;
-            _life = life;
-            _maxLife = life;
             _gravity = gravity;
-
-            _mpb.SetColor("_BaseColor", GameColors.Hdr(color, 0.4f));
-            _mpb.SetColor("_EmissionColor", GameColors.Hdr(color, 2.3f));
-            _renderer.SetPropertyBlock(_mpb);
+            _color = color;
+            _duration = duration;
+            _life = duration;
+            gameObject.SetActive(true);
+            UpdateVisual(0f);
         }
 
         public bool Tick(float dt)
@@ -302,20 +328,29 @@ namespace Overload
                 return true;
             }
 
-            _velocity += Vector3.up * (_gravity * dt);
+            _velocity.y += _gravity * dt;
             transform.position += _velocity * dt;
-            transform.Rotate(180f * dt, 140f * dt, 90f * dt, Space.Self);
-            float t = _life / _maxLife;
-            transform.localScale = Vector3.one * (_size * (0.25f + t * 0.75f));
+            transform.Rotate(Vector3.up * (480f * dt), Space.Self);
+
+            float t = 1f - _life / _duration;
+            UpdateVisual(t);
             return false;
+        }
+
+        private void UpdateVisual(float t)
+        {
+            Color c = Color.Lerp(_color, Color.clear, t);
+            Color emission = GameColors.Hdr(c, 2.3f);
+            c.a = 1f;
+            emission.a = 1f;
+            _mpb.SetColor("_BaseColor", GameColors.Hdr(c, 0.4f));
+            _mpb.SetColor("_EmissionColor", emission);
+            _renderer.SetPropertyBlock(_mpb);
         }
 
         public void ResetVisual()
         {
-            if (_renderer != null)
-            {
-                _renderer.SetPropertyBlock(null);
-            }
+            gameObject.SetActive(false);
         }
     }
 
@@ -323,14 +358,14 @@ namespace Overload
     {
         private LineRenderer _line;
         private Transform _follow;
+        private bool _local;
         private Vector3 _center;
-        private Vector3 _forward = Vector3.forward;
+        private Vector3 _forward;
         private float _radius;
         private float _duration;
         private float _life;
         private float _width;
         private float _arc;
-        private bool _local;
         private Color _color;
 
         public void Setup(LineRenderer line)
@@ -338,15 +373,15 @@ namespace Overload
             _line = line;
         }
 
-        public void InitWorld(Vector3 center, float radius, float duration, Color color, float width, float arc)
+        public void InitWorld(Vector3 center, Vector3 forward, float radius, float duration, Color color, float width,
+            float arc)
         {
             _follow = null;
             _local = false;
             _line.useWorldSpace = true;
             _line.transform.SetParent(null, false);
-            _line.transform.position = Vector3.zero;
             _center = center;
-            _forward = Vector3.forward;
+            _forward = forward;
             _radius = radius;
             _duration = duration;
             _life = duration;

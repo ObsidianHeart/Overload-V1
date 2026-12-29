@@ -7,12 +7,13 @@ namespace Overload
         private PlayerController _player;
         private FxManager _fx;
         private AudioManager _audio;
+        private GameUI _ui;
         private Vector3 _basePosition;
         private float _lifetime = 45f;
         private float _bobOffset;
 
         public static HealthPickup Create(Vector3 position, MaterialLibrary mats, FxManager fx, AudioManager audio,
-            PlayerController player)
+            PlayerController player, GameUI ui = null)
         {
             var root = new GameObject("Health Cell");
             root.transform.position = position;
@@ -20,6 +21,7 @@ namespace Overload
             pickup._player = player;
             pickup._fx = fx;
             pickup._audio = audio;
+            pickup._ui = ui;
             pickup._basePosition = position;
             pickup._bobOffset = Random.value * 6f;
 
@@ -78,6 +80,10 @@ namespace Overload
                 if (_audio != null)
                 {
                     _audio.Play(SfxId.Pickup, 1f, 0.9f);
+                }
+                if (_ui != null)
+                {
+                    _ui.NotifyHealthCellCollected();
                 }
                 Destroy(gameObject);
             }

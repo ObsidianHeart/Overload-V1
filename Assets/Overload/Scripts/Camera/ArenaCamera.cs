@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -64,6 +65,8 @@ namespace Overload
         private float _blend;
         private float _switchLock;
         private float _sensitivity = GameConfig.DefaultMouseSensitivity;
+        // Renderers faded because they sit between the third-person camera and the player.
+        private readonly Dictionary<Renderer, Material> _fadedOriginals = new Dictionary<Renderer, Material>(8);
 
         public void Initialize(Camera cam, Transform target)
         {
@@ -95,7 +98,10 @@ namespace Overload
             {
                 _yaw = Target.eulerAngles.y;
                 transform.position = Target.position + _offset;
-                transform.LookAt(Target.position + Vector3.up * 1.15f);
+                // Fixed third-person rotation: pitched down, yaw locked to 0 so the view never
+                // swings while strafing. The LookRotation drift that pulled the near wall into a
+                // third of the screen is gone.
+                transform.rotation = Quaternion.Euler(GameConfig.CameraPitch, 0f, 0f);
             }
         }
 
@@ -260,10 +266,13 @@ namespace Overload
 
             if (Target != null)
             {
-                Vector3 thirdDesired = Target.position + _offset;
-                Vector3 thirdPosition = Vector3.SmoothDamp(transform.position, thirdDesired, ref _velocity, 0.075f);
-                Quaternion thirdRotation = Quaternion.LookRotation(
-                    Target.position + Vector3.up * 1.15f - thirdPosition, Vector3.up);
+                // Third person: fixed rotation + exact offset (no lerp lag, no LookAt swing).
+                Quaternion thirdRotation = Quaternion.Euler(GameConfig.CameraPitch, 0f, 0f);
+                Vector3 thirdPosition = Target.position + _offset;
+
+                // Fade walls/rails between camera and player so the near wall never fills a
+                // third of the screen or hides the player.
+                HandleNearWalls(thirdPosition, Target.position + Vector3.up * 1.15f);
 
                 Quaternion headRotation = Quaternion.Euler(_pitch, _yaw, 0f);
                 Vector3 headPosition = Target.position + Vector3.up * GameConfig.FirstPersonHeight +
@@ -272,6 +281,11 @@ namespace Overload
                 float t = Mathf.SmoothStep(0f, 1f, _blend);
                 transform.position = Vector3.Lerp(thirdPosition, headPosition, t);
                 transform.rotation = Quaternion.Slerp(thirdRotation, headRotation, t);
+            }
+            else
+            {
+                // No target: restore anything we faded.
+                ClearNearFades();
             }
 
             if (ShakeEnabled && _trauma > 0.001f)
@@ -288,6 +302,125 @@ namespace Overload
             float baseFov = Mathf.Lerp(BaseFov, GameConfig.FirstPersonFov, _blend);
             Cam.fieldOfView = Mathf.Lerp(Cam.fieldOfView, baseFov + _fovKick, unscaled * 12f);
             Cam.nearClipPlane = Mathf.Lerp(0.25f, 0.05f, _blend);
+
+            // Fully first person: nothing sits between camera and player, so clear any fades.
+            if (IsFirstPerson && _blend >= 0.99f)
+            {
+                ClearNearFades();
+            }
+        }
+
+        /// <summary>Raycast from camera to player; fade any wall/prop/rail hit close to the camera.</summary>
+        private void HandleNearWalls(Vector3 cameraPosition, Vector3 playerPosition)
+        {
+            Vector3 toPlayer = playerPosition - cameraPosition;
+            float distance = toPlayer.magnitude;
+            if (distance <= 0.1f)
+            {
+                return;
+            }
+            Vector3 direction = toPlayer / distance;
+
+            var touched = new List<Renderer>(4);
+
+            // Spherecast catches walls and rails that would otherwise fill the near view.
+            if (Physics.SphereCast(cameraPosition, 0.5f, direction, out RaycastHit hit, distance,
+                    ~0, QueryTriggerInteraction.Ignore))
+            {
+                Renderer renderer = hit.collider.GetComponentInParent<Renderer>();
+                if (renderer != null)
+                {
+                    // Never fade the player itself.
+                    if (renderer.GetComponentInParent<PlayerController>() == null)
+                    {
+                        string name = renderer.gameObject.name;
+                        if (IsNearWallName(name))
+                        {
+                            FadeRenderer(renderer);
+                            touched.Add(renderer);
+                        }
+                    }
+                }
+            }
+
+            // Restore anything faded last frame that isn't hit this frame.
+            var toRestore = new List<Renderer>();
+            foreach (var kvp in _fadedOriginals)
+            {
+                bool keep = false;
+                for (int i = 0; i < touched.Count; i++)
+                {
+                    if (touched[i] == kvp.Key)
+                    {
+                        keep = true;
+                        break;
+                    }
+                }
+                if (!keep)
+                {
+                    toRestore.Add(kvp.Key);
+                }
+            }
+            for (int i = 0; i < toRestore.Count; i++)
+            {
+                RestoreRenderer(toRestore[i]);
+            }
+        }
+
+        private static bool IsNearWallName(string name)
+        {
+            return name.StartsWith("Wall") || name.StartsWith("Crate") || name.StartsWith("Pylon") ||
+                   name.StartsWith("Console") || name.StartsWith("Pipe") || name.StartsWith("Gate") ||
+                   name.StartsWith("Pillar") || name.StartsWith("Frame") || name.StartsWith("Lintel") ||
+                   name.StartsWith("Strip");
+        }
+
+        private void FadeRenderer(Renderer renderer)
+        {
+            if (_fadedOriginals.ContainsKey(renderer))
+            {
+                return;
+            }
+            _fadedOriginals[renderer] = renderer.sharedMaterial;
+            Material faded = new Material(renderer.sharedMaterial)
+            {
+                name = renderer.sharedMaterial.name + " (NearFade)"
+            };
+            if (faded.HasProperty("_Surface")) faded.SetFloat("_Surface", 1f);
+            if (faded.HasProperty("_Blend")) faded.SetFloat("_Blend", 0f);
+            if (faded.HasProperty("_SrcBlend")) faded.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            if (faded.HasProperty("_DstBlend")) faded.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            if (faded.HasProperty("_ZWrite")) faded.SetFloat("_ZWrite", 0f);
+            faded.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            Color c = faded.HasProperty("_BaseColor") ? faded.GetColor("_BaseColor") : Color.white;
+            c.a = 0.35f;
+            faded.SetColor("_BaseColor", c);
+            renderer.material = faded;
+        }
+
+        private void RestoreRenderer(Renderer renderer)
+        {
+            if (!_fadedOriginals.TryGetValue(renderer, out Material original))
+            {
+                return;
+            }
+            _fadedOriginals.Remove(renderer);
+            renderer.sharedMaterial = original;
+            Material inst = renderer.material;
+            if (inst != null && inst.name.EndsWith(" (NearFade)"))
+            {
+                UnityEngine.Object.Destroy(inst);
+            }
+        }
+
+        /// <summary>Restore every faded renderer and clear the fade table.</summary>
+        public void ClearNearFades()
+        {
+            var keys = new List<Renderer>(_fadedOriginals.Keys);
+            for (int i = 0; i < keys.Count; i++)
+            {
+                RestoreRenderer(keys[i]);
+            }
         }
     }
 }
