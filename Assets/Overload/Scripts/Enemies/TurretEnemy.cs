@@ -213,7 +213,8 @@ namespace Overload
             {
                 var turret = (TurretEnemy)enemy;
                 turret.ClearLock();
-                turret.SetLaser(true, GameColors.Orange);
+                // Tracking beam: cyan/blue while the turret locks onto the target.
+                turret.SetLaser(true, GameColors.Cyan);
                 enemy.PlaySound(SfxId.TurretAim, 0.6f, 1.1f);
             }
 
@@ -230,7 +231,8 @@ namespace Overload
                     turret._head.rotation = Quaternion.Slerp(turret._head.rotation,
                         Quaternion.LookRotation(dir.normalized, Vector3.up), dt * 6f);
                 }
-                turret.UpdateLaser(GameColors.Orange);
+                // Blue beam follows the player's current position until the lock fires.
+                turret.UpdateLaser(GameColors.Cyan);
                 if (enemy.StateTime >= TurretEnemy.AimDuration)
                 {
                     enemy.ChangeState(WarnState.Instance);

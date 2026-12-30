@@ -35,6 +35,8 @@ namespace Overload
         private bool _bossSpawned;
         private int _lastReportedCount = -1;
 
+        private const float TurretMinSeparation = 2.6f;
+
         public int CurrentWave => _wave;
         public int AliveCount => CountAlive();
         public int Remaining => CountAlive() + _queue.Count;
@@ -266,6 +268,13 @@ namespace Overload
             Vector2 jitter = UnityEngine.Random.insideUnitCircle * 0.85f;
             Vector3 position = _ctx.Arena.ClampToBounds(
                 gate.SpawnPoint.position + new Vector3(jitter.x, 0f, jitter.y), 0.8f);
+
+            // Turrets are stationary: make sure two turrets never spawn on top of each other by
+            // re-rolling the spawn offset until it is clear of other live turrets.
+            if (kind == EnemyKind.Turret)
+            {
+                position = PositionAwayFromTurrets(gate.SpawnPoint.position, position);
+            }
             Vector3 look = _ctx.Player != null
                 ? _ctx.Player.transform.position - position
                 : Vector3.zero - position;
@@ -278,6 +287,54 @@ namespace Overload
             EnemyBase enemy = _ctx.Pool.SpawnEnemy(kind, position, rotation);
             _alive.Add(enemy);
             ReportCount();
+        }
+
+        /// <summary>Re-roll a turret spawn offset until it is separated from other live turrets.</summary>
+        private Vector3 PositionAwayFromTurrets(Vector3 gatePos, Vector3 preferred)
+        {
+            Vector3 best = preferred;
+            float bestD = DistanceToNearestTurretSqr(preferred);
+            if (bestD >= TurretMinSeparation * TurretMinSeparation)
+            {
+                return best;
+            }
+            float limit = TurretMinSeparation * 1.6f;
+            for (int i = 0; i < 20; i++)
+            {
+                Vector2 j = UnityEngine.Random.insideUnitCircle * limit;
+                Vector3 p = _ctx.Arena.ClampToBounds(gatePos + new Vector3(j.x, 0f, j.y), 0.8f);
+                float d = DistanceToNearestTurretSqr(p);
+                if (d > bestD)
+                {
+                    bestD = d;
+                    best = p;
+                    if (d >= TurretMinSeparation * TurretMinSeparation)
+                    {
+                        break;
+                    }
+                }
+            }
+            return best;
+        }
+
+        private float DistanceToNearestTurretSqr(Vector3 p)
+        {
+            float best = float.MaxValue;
+            for (int i = 0; i < _alive.Count; i++)
+            {
+                EnemyBase e = _alive[i];
+                if (e == null || !e.gameObject.activeInHierarchy || e.IsDead || e.Stats == null ||
+                    e.Stats.kind != EnemyKind.Turret)
+                {
+                    continue;
+                }
+                float d = (e.transform.position - p).sqrMagnitude;
+                if (d < best)
+                {
+                    best = d;
+                }
+            }
+            return best;
         }
 
         private void SpawnBoss()

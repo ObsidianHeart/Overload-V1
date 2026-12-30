@@ -258,10 +258,11 @@ namespace Overload
                 new Vector2(220f, 24f));
 
             _chargeReady = CreateText(group, "Ready", "", 20, Color.white, TextAnchor.MiddleRight, UiFonts.Hud);
-            Place(_chargeReady.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0.5f), new Vector2(-76f, 36f),
+            Place(_chargeReady.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0.5f), new Vector2(-48f, 36f),
                 new Vector2(180f, 24f));
 
-            CreateKeycap(group, "RMB", new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(0f, 16f));
+            CreateKeycap(group, "Mouse", new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(0f, 16f),
+                20, 40f, UiSprites.Mouse);
         }
 
         private void BuildWavePanel()
@@ -364,16 +365,15 @@ namespace Overload
             const int labelSize = 20;
             const float keyGap = 4f;
             const float groupGap = 18f;
-            const float labelGap = 6f;
             
-            // Calculate total width with labels.
+            // Calculate total width with labels (the RMB key is shown as a square mouse icon).
             float total = 0f;
             for (int g = 0; g < groups.Length; g++)
             {
                 float groupWidth = 0f;
                 for (int k = 0; k < groups[g].Length; k++)
                 {
-                    groupWidth += KeycapWidth(groups[g][k], height, fontSize);
+                    groupWidth += groups[g][k] == "RMB" ? height : KeycapWidth(groups[g][k], height, fontSize);
                     if (k < groups[g].Length - 1)
                     {
                         groupWidth += keyGap;
@@ -392,7 +392,7 @@ namespace Overload
                 float groupWidth = 0f;
                 for (int k = 0; k < groups[g].Length; k++)
                 {
-                    groupWidth += KeycapWidth(groups[g][k], height, fontSize);
+                    groupWidth += groups[g][k] == "RMB" ? height : KeycapWidth(groups[g][k], height, fontSize);
                     if (k < groups[g].Length - 1)
                     {
                         groupWidth += keyGap;
@@ -403,9 +403,12 @@ namespace Overload
                 for (int k = 0; k < groups[g].Length; k++)
                 {
                     string key = groups[g][k];
-                    float width = KeycapWidth(key, height, fontSize);
+                    // The shockwave hint shows a mouse icon instead of the "RMB" text so it is
+                    // clear to everyone what the right-click action is.
+                    Sprite icon = key == "RMB" ? UiSprites.Mouse : null;
+                    float width = icon != null ? height : KeycapWidth(key, height, fontSize);
                     CreateKeycap(_hintsRow, key, new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), new Vector2(x, 4f),
-                        fontSize, height);
+                        fontSize, height, icon);
                     x += width + keyGap;
                 }
                 
@@ -560,11 +563,11 @@ namespace Overload
             }
 
             UpdateSafeLayout();
-            // First person: shrink the lower HUD clutter (hull panel + charge bar) and drop the
-            // transient key-hint bar so the lower view stays clear. Third person is unchanged.
+            // First person: scale the lower HUD (hull panel + charge bar) and drop the transient
+            // key-hint bar so the lower view stays clear. Third person is unchanged.
             bool fp = _shownState == GameState.Playing && _ctx.CameraRig != null &&
                 _ctx.CameraRig.IsFirstPerson;
-            float fpScale = fp ? 0.65f : 1f;
+            float fpScale = fp ? 0.85f : 1f;
             if (_hpPanel != null && _hpPanel.localScale.x != fpScale)
             {
                 _hpPanel.localScale = Vector3.one * fpScale;
@@ -573,7 +576,9 @@ namespace Overload
             {
                 _chargeRect.localScale = Vector3.one * fpScale;
             }
-            if (_hintsRow != null && _hintsRow.gameObject.activeInHierarchy)
+            // First person: drop the transient key-hint bar so the lower view stays clear.
+            // Third person keeps it; UpdateHints re-enables it when not in FP.
+            if (fp && _hintsRow != null && _hintsRow.gameObject.activeInHierarchy)
             {
                 _hintsRow.gameObject.SetActive(false);
             }

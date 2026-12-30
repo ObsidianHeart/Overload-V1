@@ -66,7 +66,12 @@ namespace Overload
         private float _switchLock;
         private float _sensitivity = GameConfig.DefaultMouseSensitivity;
         // Renderers faded because they sit between the third-person camera and the player.
-        private readonly Dictionary<Renderer, Material> _fadedOriginals = new Dictionary<Renderer, Material>(8);
+        private sealed class FadeInfo
+        {
+            public Material Original;
+            public Material Instance;
+        }
+        private readonly Dictionary<Renderer, FadeInfo> _faded = new Dictionary<Renderer, FadeInfo>(8);
 
         public void Initialize(Camera cam, Transform target)
         {
@@ -345,7 +350,7 @@ namespace Overload
 
             // Restore anything faded last frame that isn't hit this frame.
             var toRestore = new List<Renderer>();
-            foreach (var kvp in _fadedOriginals)
+            foreach (var kvp in _faded)
             {
                 bool keep = false;
                 for (int i = 0; i < touched.Count; i++)
@@ -377,11 +382,10 @@ namespace Overload
 
         private void FadeRenderer(Renderer renderer)
         {
-            if (_fadedOriginals.ContainsKey(renderer))
+            if (_faded.ContainsKey(renderer))
             {
                 return;
             }
-            _fadedOriginals[renderer] = renderer.sharedMaterial;
             Material faded = new Material(renderer.sharedMaterial)
             {
                 name = renderer.sharedMaterial.name + " (NearFade)"
@@ -395,28 +399,28 @@ namespace Overload
             Color c = faded.HasProperty("_BaseColor") ? faded.GetColor("_BaseColor") : Color.white;
             c.a = 0.35f;
             faded.SetColor("_BaseColor", c);
+            _faded[renderer] = new FadeInfo { Original = renderer.sharedMaterial, Instance = faded };
             renderer.material = faded;
         }
 
         private void RestoreRenderer(Renderer renderer)
         {
-            if (!_fadedOriginals.TryGetValue(renderer, out Material original))
+            if (!_faded.TryGetValue(renderer, out FadeInfo info))
             {
                 return;
             }
-            _fadedOriginals.Remove(renderer);
-            renderer.sharedMaterial = original;
-            Material inst = renderer.material;
-            if (inst != null && inst.name.EndsWith(" (NearFade)"))
+            _faded.Remove(renderer);
+            renderer.sharedMaterial = info.Original;
+            if (info.Instance != null)
             {
-                UnityEngine.Object.Destroy(inst);
+                UnityEngine.Object.Destroy(info.Instance);
             }
         }
 
         /// <summary>Restore every faded renderer and clear the fade table.</summary>
         public void ClearNearFades()
         {
-            var keys = new List<Renderer>(_fadedOriginals.Keys);
+            var keys = new List<Renderer>(_faded.Keys);
             for (int i = 0; i < keys.Count; i++)
             {
                 RestoreRenderer(keys[i]);

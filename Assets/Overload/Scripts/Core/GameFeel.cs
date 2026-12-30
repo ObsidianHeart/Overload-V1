@@ -250,6 +250,7 @@ namespace Overload
         private static Sprite _leftGradient;
         private static Sprite _ring;
         private static Sprite _arrow;
+        private static Sprite _mouse;
         private static Sprite _wedge;
         private static Sprite _hexagon;
         private static Sprite _bolt;
@@ -269,6 +270,7 @@ namespace Overload
             _gradient = null;
             _leftGradient = null;
             _ring = null;
+            _mouse = null;
             _arrow = null;
             _wedge = null;
             _hexagon = null;
@@ -439,6 +441,19 @@ namespace Overload
                     });
                 }
                 return _arrow;
+            }
+        }
+
+        /// <summary>Mouse button icon (two top buttons, scroll wheel, rounded body) used for right-click actions.</summary>
+        public static Sprite Mouse
+        {
+            get
+            {
+                if (_mouse == null)
+                {
+                    _mouse = BuildMouse("UI Mouse", 96, 128);
+                }
+                return _mouse;
             }
         }
 
@@ -758,6 +773,159 @@ namespace Overload
             texture.SetPixels32(pixels);
             texture.Apply(false, true);
             return Sprite.Create(texture, new Rect(0f, 0f, width, height), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static Sprite BuildMouse(string name, int width, int height)
+        {
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
+            {
+                name = name,
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            var pixels = new Color32[width * height];
+            Color light = new Color(0.91f, 0.965f, 1f, 1f);
+            Color shaded = new Color(0.36f, 0.43f, 0.50f, 1f);
+            Color stroke = new Color(0.63f, 0.72f, 0.78f, 1f);
+            const int samples = 4;
+            const float inv = 1f / samples;
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    int covered = 0;
+                    float r = 0f;
+                    float g = 0f;
+                    float b = 0f;
+                    for (int sy = 0; sy < samples; sy++)
+                    {
+                        for (int sx = 0; sx < samples; sx++)
+                        {
+                            var p = new Vector2((x + (sx + 0.5f) * inv) / width,
+                                (y + (sy + 0.5f) * inv) / height);
+                            if (SampleMouse(p, light, shaded, stroke, out Color c))
+                            {
+                                covered++;
+                                r += c.r;
+                                g += c.g;
+                                b += c.b;
+                            }
+                        }
+                    }
+                    if (covered > 0)
+                    {
+                        float k = 1f / covered;
+                        byte alpha = (byte)Mathf.RoundToInt(covered * 255f / (samples * samples));
+                        pixels[y * width + x] = new Color32((byte)Mathf.RoundToInt(r * k * 255f),
+                            (byte)Mathf.RoundToInt(g * k * 255f), (byte)Mathf.RoundToInt(b * k * 255f), alpha);
+                    }
+                }
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return Sprite.Create(texture, new Rect(0f, 0f, width, height), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static bool SampleMouse(Vector2 p, Color light, Color shaded, Color stroke, out Color color)
+        {
+            color = stroke;
+            if (!InMouseTop(p, 0f) && !InMouseBottom(p, 0f))
+            {
+                return false;
+            }
+
+            // Scroll wheel sits on top of the button split.
+            if (InMousePill(p, 0.405f, 0.595f, 0.60f, 0.885f))
+            {
+                color = InMousePill(p, 0.439f, 0.561f, 0.634f, 0.851f) ? light : stroke;
+                return true;
+            }
+
+            bool leftOfCenter = p.x < 0.476f;
+            bool rightOfCenter = p.x > 0.524f;
+            if (InMouseTop(p, 0.042f) && p.y > 0.525f && (leftOfCenter || rightOfCenter))
+            {
+                color = rightOfCenter ? shaded : light;
+                return true;
+            }
+            if (InMouseBottom(p, 0.042f) && p.y < 0.477f)
+            {
+                color = light;
+                return true;
+            }
+            color = stroke;
+            return true;
+        }
+
+        private static bool InMouseTop(Vector2 p, float inset)
+        {
+            float left = 0.09f + inset;
+            float right = 0.91f - inset;
+            float top = 0.97f - inset;
+            const float bottom = 0.50f;
+            if (p.x < left || p.x > right || p.y < bottom || p.y > top)
+            {
+                return false;
+            }
+            float r = Mathf.Max(0.01f, 0.30f - inset);
+            if (p.y > top - r)
+            {
+                if (p.x < left + r)
+                {
+                    float dx = p.x - (left + r);
+                    float dy = p.y - (top - r);
+                    return dx * dx + dy * dy <= r * r;
+                }
+                if (p.x > right - r)
+                {
+                    float dx = p.x - (right - r);
+                    float dy = p.y - (top - r);
+                    return dx * dx + dy * dy <= r * r;
+                }
+            }
+            return true;
+        }
+
+        private static bool InMouseBottom(Vector2 p, float inset)
+        {
+            float left = 0.09f + inset;
+            float right = 0.91f - inset;
+            float bottom = 0.03f + inset;
+            const float top = 0.55f;
+            if (p.x < left || p.x > right || p.y < bottom || p.y > top)
+            {
+                return false;
+            }
+            float r = Mathf.Max(0.01f, 0.34f - inset);
+            if (p.y < bottom + r)
+            {
+                if (p.x < left + r)
+                {
+                    float dx = p.x - (left + r);
+                    float dy = p.y - (bottom + r);
+                    return dx * dx + dy * dy <= r * r;
+                }
+                if (p.x > right - r)
+                {
+                    float dx = p.x - (right - r);
+                    float dy = p.y - (bottom + r);
+                    return dx * dx + dy * dy <= r * r;
+                }
+            }
+            return true;
+        }
+
+        private static bool InMousePill(Vector2 p, float x0, float x1, float y0, float y1)
+        {
+            if (p.x < x0 || p.x > x1 || p.y < y0 || p.y > y1)
+            {
+                return false;
+            }
+            float radius = (x1 - x0) * 0.5f;
+            float cy = Mathf.Clamp(p.y, y0 + radius, y1 - radius);
+            float dx = p.x - (x0 + x1) * 0.5f;
+            float dy = p.y - cy;
+            return dx * dx + dy * dy <= radius * radius;
         }
 
         private static bool InTriangle(Vector2 p, Vector2 a, Vector2 b, Vector2 c)

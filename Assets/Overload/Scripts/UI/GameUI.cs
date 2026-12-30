@@ -174,21 +174,33 @@ namespace Overload
             return Mathf.Max(height, 32f + count * fontSize * 0.60f);
         }
 
-        /// <summary>Rounded keycap: at least 40 px high, 2 px border, 20 px semibold text.</summary>
+        /// <summary>Rounded keycap: at least 40 px high, 2 px border, 20 px semibold text.
+        /// When icon is set the icon is drawn instead of text.</summary>
         private RectTransform CreateKeycap(Transform parent, string label, Vector2 anchor, Vector2 pivot, Vector2 pos,
-            int fontSize = 20, float height = 40f)
+            int fontSize = 20, float height = 40f, Sprite icon = null)
         {
-            string caps = (label ?? string.Empty).ToUpperInvariant();
-            float width = KeycapWidth(caps, height, fontSize);
-            RectTransform root = CreateRect("Keycap " + caps, parent);
+            float width = icon != null ? height : KeycapWidth(label, height, fontSize);
+            RectTransform root = CreateRect("Keycap " + (label ?? "icon"), parent);
             Place(root, anchor, pivot, pos, new Vector2(width, height));
             Image fill = CreateImage(root, "Fill", UiTheme.KeycapFill, UiSprites.Keycap, Image.Type.Sliced);
             Stretch(fill.rectTransform);
             Image frame = CreateImage(root, "Frame", UiTheme.KeycapBorder, UiSprites.KeycapFrame, Image.Type.Sliced);
             Stretch(frame.rectTransform);
-            Text text = CreateText(root, "Label", caps, fontSize, UiTheme.TextPrimary, TextAnchor.MiddleCenter,
-                UiFonts.Hud);
-            Stretch(text.rectTransform);
+            if (icon != null)
+            {
+                Image iconImage = CreateImage(root, "Icon", Color.white, icon);
+                float iconH = height * 0.72f;
+                float iconW = iconH * (icon.rect.width / icon.rect.height);
+                Place(iconImage.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero,
+                    new Vector2(iconW, iconH));
+            }
+            else
+            {
+                string caps = label.ToUpperInvariant();
+                Text text = CreateText(root, "Label", caps, fontSize, UiTheme.TextPrimary, TextAnchor.MiddleCenter,
+                    UiFonts.Hud);
+                Stretch(text.rectTransform);
+            }
             return root;
         }
 

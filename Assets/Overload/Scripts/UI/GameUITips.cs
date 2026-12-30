@@ -15,6 +15,8 @@ namespace Overload
         private const string TipsEnabledPref = "OverloadTipsEnabled";
         private const float TipFade = 0.18f;
         private const float TipGap = 0.25f;
+        // Minimum seconds a tip must stay on screen before it can be dismissed, so players read it.
+        private const float TipMinRead = 3f;
         private const float TipY = -210f; // Top-centre under the wave/boss panel.
 
         private struct TipEntry
@@ -31,6 +33,7 @@ namespace Overload
         private CanvasGroup _tipGroup;
         private Text _tipTitle;
         private Text _tipBody;
+        private Text _tipCountdown;
         private RectTransform _tipCheckRow;
         private Image _tipCheckBack;
         private Image _tipCheckFill;
@@ -40,6 +43,7 @@ namespace Overload
         private bool _tipCheckHovered;
         private float _tipTimer;
         private float _tipDuration;
+        private float _tipMinTimer;
         private float _tipGapTimer;
         private float _tipAlpha;
         private bool _tipsEnabled = true;
@@ -62,7 +66,7 @@ namespace Overload
 
             Image border;
             _tipPanel = CreatePanel(_hudSafe, "Tip Panel", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, TipY), new Vector2(720f, 136f), 0.86f, out border);
+                new Vector2(0f, TipY), new Vector2(860f, 160f), 0.86f, out border);
             _tipGroup = _tipPanel.gameObject.AddComponent<CanvasGroup>();
             _tipGroup.alpha = 0f;
             _tipGroup.interactable = false;
@@ -83,17 +87,24 @@ namespace Overload
             Place(hint.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(92f, -10f),
                 new Vector2(360f, 22f));
 
+            // Countdown shown while the tip cannot yet be dismissed.
+            _tipCountdown = CreateText(_tipPanel, "Countdown", "", 22, UiTheme.Cyan, TextAnchor.MiddleRight,
+                UiFonts.Hud);
+            _tipCountdown.fontStyle = FontStyle.Bold;
+            Place(_tipCountdown.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f),
+                new Vector2(-28f, 28f), new Vector2(240f, 28f));
+
             _tipTitle = CreateText(_tipPanel, "Title", "", 28, UiTheme.TextPrimary, TextAnchor.MiddleLeft,
                 UiFonts.Hud);
             _tipTitle.fontStyle = FontStyle.Bold;
             Place(_tipTitle.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28f, -30f),
-                new Vector2(664f, 32f));
+                new Vector2(790f, 32f));
 
             _tipBody = CreateText(_tipPanel, "Body", "", 22, UiTheme.TextPrimary, TextAnchor.UpperLeft,
                 UiFonts.Body, true);
             _tipBody.lineSpacing = 1f;
             Place(_tipBody.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28f, -64f),
-                new Vector2(664f, 60f));
+                new Vector2(790f, 80f));
 
             // "Don't show tips again" toggle: a clearly visible bordered button in the top-right
             // corner of the tip, large enough to read and click at 640×400.
@@ -145,7 +156,7 @@ namespace Overload
                 "Survive 5 waves and destroy the CORE WARDEN. WASD moves, mouse aims. SPACE dashes.",
                 8f, 1, true);
             ShowTip("intro_combat", "STRIKE & SHOCKWAVE",
-                "LMB strikes (3-hit combo, +8 charge). Full bar: RMB releases a shockwave — 40 dmg, 2s stun in 6m.",
+                "LMB strikes (3-hit combo, +8 charge). Full bar: Right Mouse Button releases a shockwave — 40 dmg, 2s stun in 6m.",
                 8f, 1, true);
             ShowTip("intro_grenade", "STUN GRENADE",
                 "Press G to throw. First person: hold G for landing preview, release to throw. Stuns 4m for 2.5s.",
@@ -164,7 +175,7 @@ namespace Overload
             }
             _lastShockwaveTipTime = Time.unscaledTime;
             ShowTip("shockwave_ready", "SHOCKWAVE READY",
-                "Charge bar full! Press RMB to release: 40 damage and 2s stun in 6m around you.",
+                "Charge bar full! Press Right Mouse Button to release: 40 damage and 2s stun in 6m around you.",
                 8f, 3, true);
         }
 
@@ -316,6 +327,8 @@ namespace Overload
             _tipGroup.alpha = 0f;
             _tipPanel.anchoredPosition = new Vector2(-18f, TipY);
             _tipPanel.gameObject.SetActive(true);
+            _tipMinTimer = TipMinRead;
+            _tipCountdown.text = Mathf.CeilToInt(TipMinRead).ToString();
             if (entry.OncePerRun)
             {
                 _tipsShownThisRun.Add(entry.Id);
@@ -363,22 +376,36 @@ namespace Overload
                 {
                     // The game is frozen while the tip is on screen; fade in and wait for the player.
                     _tipAlpha = Mathf.MoveTowards(_tipAlpha, 1f, dt / TipFade);
-                    if (_tipAlpha >= 1f)
+
+                    // Enforce a minimum read time: the tip cannot be dismissed for ~3 seconds, and
+                    // the remaining time is shown in the panel.
+                    if (_tipMinTimer > 0f)
                     {
-                        UpdateTipCheckHover();
-                        Mouse mouse = Mouse.current;
-                        if (mouse != null && mouse.leftButton.wasPressedThisFrame && TipCheckHovered())
+                        _tipMinTimer = Mathf.MoveTowards(_tipMinTimer, 0f, dt);
+                        _tipCountdown.text = Mathf.CeilToInt(_tipMinTimer).ToString();
+                    }
+                    else
+                    {
+                        _tipCountdown.text = "";
+                        if (_tipAlpha >= 1f)
                         {
-                            SetTipDontShowAgain(!_tipDontShowAgain);
-                        }
-                        else if (TipContinuePressed())
-                        {
-                            _tipTimer = 0f;
+                            UpdateTipCheckHover();
+                            Mouse mouse = Mouse.current;
+                            if (mouse != null && mouse.leftButton.wasPressedThisFrame && TipCheckHovered())
+                            {
+                                SetTipDontShowAgain(!_tipDontShowAgain);
+                            }
+                            else if (TipContinuePressed())
+                            {
+                                _tipTimer = 0f;
+                            }
                         }
                     }
                 }
                 else
                 {
+                    _tipMinTimer = 0f;
+                    _tipCountdown.text = "";
                     _tipAlpha = Mathf.MoveTowards(_tipAlpha, 0f, dt / TipFade);
                     if (_tipAlpha <= 0f)
                     {

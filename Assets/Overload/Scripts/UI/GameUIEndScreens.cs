@@ -191,13 +191,13 @@ namespace Overload
         private void BuildGameOver()
         {
             _gameOverRoot = CreateScreenRoot("Game Over Screen", out _gameOverGroup);
-            CreateDim(_gameOverRoot, 0.70f);
+            CreateDim(_gameOverRoot, 0.88f);
 
             const float panelW = 780f;
             const float panelH = 470f;
             Image border;
             RectTransform panel = CreatePanel(_gameOverRoot, "Game Over Panel", new Vector2(0.5f, 0.5f),
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(panelW, panelH), 0.82f, out border);
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(panelW, panelH), 0.94f, out border);
 
             Text title = CreateText(panel, "Title", "RUN FAILED", UiTheme.TitleSize, UiTheme.DangerRed,
                 TextAnchor.MiddleCenter, UiFonts.Title);
@@ -239,13 +239,13 @@ namespace Overload
         private void BuildVictory()
         {
             _victoryRoot = CreateScreenRoot("Victory Screen", out _victoryGroup);
-            CreateDim(_victoryRoot, 0.60f);
+            CreateDim(_victoryRoot, 0.88f);
 
             const float panelW = 1200f;
             const float panelH = 468f;
             Image border;
             RectTransform panel = CreatePanel(_victoryRoot, "Victory Panel", new Vector2(0.5f, 0.5f),
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(panelW, panelH), 0.82f, out border);
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(panelW, panelH), 0.94f, out border);
 
             Text title = CreateText(panel, "Title", "REACTOR SECURED", UiTheme.TitleSize, UiTheme.Cyan,
                 TextAnchor.MiddleCenter, UiFonts.Title);
@@ -301,15 +301,15 @@ namespace Overload
         private Text BuildStatRow(RectTransform panel, float panelW, float marginX, float rowTop, string label)
         {
             float width = panelW - marginX * 2f;
-            Text labelText = CreateText(panel, "Label " + label, label, UiTheme.LabelSize, UiTheme.TextSecondary,
+            Text labelText = CreateText(panel, "Label " + label, label, UiTheme.BodySize, UiTheme.TextSecondary,
                 TextAnchor.MiddleLeft, UiFonts.Hud);
             Place(labelText.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(marginX, rowTop),
-                new Vector2(width * 0.55f, 44f));
+                new Vector2(width * 0.55f, 52f));
 
-            Text value = CreateText(panel, "Value " + label, "", 32, UiTheme.TextPrimary, TextAnchor.MiddleRight,
+            Text value = CreateText(panel, "Value " + label, "", 40, UiTheme.TextPrimary, TextAnchor.MiddleRight,
                 UiFonts.Hud);
             Place(value.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(marginX + width * 0.40f, rowTop), new Vector2(width * 0.60f, 44f));
+                new Vector2(marginX + width * 0.40f, rowTop), new Vector2(width * 0.60f, 52f));
 
             Image separator = CreateImage(panel, "Separator " + label, new Color(1f, 1f, 1f, 0.18f));
             Place(separator.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),

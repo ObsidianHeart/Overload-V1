@@ -32,6 +32,11 @@ namespace Overload
         private UiButton _sensitivityRow;
         private UiButton _shakeRow;
 
+        // First-run view-mode choice panel.
+        private RectTransform _viewChoiceRoot;
+        private CanvasGroup _viewChoiceGroup;
+        private readonly List<UiButton> _viewChoiceButtons = new List<UiButton>(2);
+
         private const float ControlsPanelHeight = 736f;
         private const float ControlsStackHeight = 928f;
         private const float SettingsPanelHeight = 320f;
@@ -318,7 +323,7 @@ namespace Overload
                 {
                     "Strike. Three-hit combo.",
                     "Shockwave. Needs a full charge.",
-                    "Throw a stun grenade at the cursor or crosshair."
+                    "Throw a stun grenade at the cursor or crosshair. Hold G to preview the landing spot, release to throw."
                 },
                 new[]
                 {
@@ -348,9 +353,10 @@ namespace Overload
                     for (int k = 0; k < keys.Length; k++)
                     {
                         string key = keys[k];
-                        float kw = KeycapWidth(key.ToUpperInvariant(), 40f, 20);
+                        bool mouseIcon = string.Equals(key, "Right click", System.StringComparison.OrdinalIgnoreCase);
+                        float kw = mouseIcon ? 40f : KeycapWidth(key.ToUpperInvariant(), 40f, 20);
                         CreateKeycap(panel, key, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                            new Vector2(kx, rowTop - 8f), 20, 40f);
+                            new Vector2(kx, rowTop - 8f), 20, 40f, mouseIcon ? UiSprites.Mouse : null);
                         kx += kw + 6f;
                     }
 
@@ -439,6 +445,65 @@ namespace Overload
             }
         }
 
+        // ------------------------------------------------------------------ first-run view mode choice
+        public void ShowViewModeChoice(System.Action onChosen)
+        {
+            if (_viewChoiceRoot == null)
+            {
+                _viewChoiceRoot = CreateRect("View Choice", _canvas.transform);
+                Stretch(_viewChoiceRoot);
+                _viewChoiceGroup = _viewChoiceRoot.gameObject.AddComponent<CanvasGroup>();
+                _viewChoiceGroup.interactable = true;
+                _viewChoiceGroup.blocksRaycasts = true;
+
+                Image dim = CreateImage(_viewChoiceRoot, "Dim", new Color(0f, 0f, 0f, 0.62f));
+                Stretch(dim.rectTransform);
+
+                RectTransform panel = CreatePanel(_viewChoiceRoot, "View Choice Panel",
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero,
+                    new Vector2(620f, 280f), 0.94f, out _);
+
+                Text title = CreateText(panel, "Title", "CHOOSE YOUR VIEW", 46,
+                    UiTheme.TextPrimary, TextAnchor.MiddleCenter, UiFonts.Title);
+                Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                    new Vector2(0f, -18f), new Vector2(560f, 52f));
+                AddDarkOutline(title, 2f);
+
+                Text body = CreateText(panel, "Body",
+                    "First person: aim from the robot's own eyes.\n" +
+                    "Third person: wider view from behind the robot.\n" +
+                    "Press V at any time to swap views.",
+                    20, UiTheme.TextPrimary, TextAnchor.MiddleCenter, UiFonts.Body, true);
+                body.lineSpacing = 1.05f;
+                Place(body.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    new Vector2(0f, 28f), new Vector2(560f, 84f));
+
+                _viewChoiceButtons.Clear();
+                _viewChoiceButtons.Add(CreateButton(panel, "FIRST PERSON",
+                    new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-140f, 24f), () =>
+                    {
+                        _viewChoiceRoot.gameObject.SetActive(false);
+                        _ctx.CameraRig.SetView(ViewMode.FirstPerson, true);
+                        onChosen?.Invoke();
+                    }, UiButtonKind.Primary, 260f, 48f, 22));
+                _viewChoiceButtons.Add(CreateButton(panel, "THIRD PERSON",
+                    new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(140f, 24f), () =>
+                    {
+                        _viewChoiceRoot.gameObject.SetActive(false);
+                        _ctx.CameraRig.SetView(ViewMode.ThirdPerson, true);
+                        onChosen?.Invoke();
+                    }, UiButtonKind.Secondary, 260f, 48f, 22));
+
+                _viewChoiceRoot.gameObject.SetActive(false);
+            }
+
+            _viewChoiceRoot.gameObject.SetActive(true);
+            _viewChoiceGroup.alpha = 1f;
+            // Route input to the two choice buttons only, so the title buttons behind the dim
+            // are fully blocked until the player picks a view.
+            SetNav(_viewChoiceButtons, 0);
+        }
+
         // ------------------------------------------------------------------ Settings screen
         private void BuildSettings()
         {
@@ -525,7 +590,7 @@ namespace Overload
                 new Vector2(390f, 34f));
 
             RectTransform track = CreateRect("Track", row);
-            Place(track, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(440f, 0f), new Vector2(260f, 20f));
+            Place(track, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(440f, 0f), new Vector2(320f, 34f));
             var trackBack = track.gameObject.AddComponent<Image>();
             trackBack.sprite = UiSprites.Bar;
             trackBack.type = Image.Type.Sliced;
@@ -539,7 +604,7 @@ namespace Overload
 
             Image knob = CreateImage(track, "Knob", UiTheme.Cyan, UiSprites.Keycap, Image.Type.Sliced);
             Place(knob.rectTransform, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(Mathf.Clamp01(initial01) * 260f, 0f), new Vector2(28f, 28f));
+                new Vector2(Mathf.Clamp01(initial01) * 320f, 0f), new Vector2(38f, 38f));
 
             Text value = CreateText(row, "Value", Mathf.RoundToInt(initial01 * 100f).ToString(), UiTheme.BodySize,
                 UiTheme.TextSecondary, TextAnchor.MiddleRight, UiFonts.Hud);

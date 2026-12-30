@@ -22,6 +22,8 @@ namespace Overload
     {
         private const string BestTimeKey = "OverloadBestTime";
         private const string ShakeKey = "OverloadCameraShake";
+        // Set to 1 once the player has chosen first vs third person on the very first run.
+        private const string ViewAskedKey = "OverloadViewAsked";
 
         public GameState State { get; private set; } = GameState.Title;
         public int CurrentWave { get; private set; }
@@ -121,7 +123,7 @@ namespace Overload
                 return;
             }
             _ctx.Audio.Play(SfxId.ChargeFull, 0.85f, 1f);
-            _ui.Danger("SHOCKWAVE READY — RMB", 1.4f, GameColors.Cyan);
+            _ui.Danger("SHOCKWAVE READY", 1.4f, GameColors.Cyan);
             _ui.NotifyShockwaveReady();
         }
 
@@ -195,6 +197,18 @@ namespace Overload
 
         public void StartRun()
         {
+            // First run only: ask whether the player wants first or third person before starting.
+            if (PlayerPrefs.GetInt(ViewAskedKey, 0) == 0)
+            {
+                _ui.ShowViewModeChoice(() =>
+                {
+                    PlayerPrefs.SetInt(ViewAskedKey, 1);
+                    PlayerPrefs.Save();
+                    StartRun();
+                });
+                return;
+            }
+
             StopFlow();
             Time.timeScale = 1f;
 
